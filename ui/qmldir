@@ -1,0 +1,2 @@
+singleton ThemeTokens 1.0 ThemeTokens.qml
+singleton DssStore 1.0 DssStore.qml

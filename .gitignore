@@ -30,3 +30,10 @@ metals.sbt
 .idea
 .idea_modules
 /.worksheet/
+
+# Docs
+docs/
+
+# Qt Design Studio local user config
+*.qmlproject.qtds
+
