@@ -1,0 +1,19 @@
+<RCC>
+    <qresource>
+        <file>components/CampaignBriefModal.qml</file>
+        <file>components/SidebarNav.qml</file>
+        <file>components/SignalMatrixPanel.qml</file>
+        <file>components/SimulationBar.qml</file>
+        <file>components/TopRecommendationStrip.qml</file>
+        <file>components/TrendExplorerCard.qml</file>
+        <file>dalat_dss_ui.qmlproject</file>
+        <file>DssStore.qml</file>
+        <file>Main.qml</file>
+        <file>qmldir</file>
+        <file>ThemeTokens.qml</file>
+        <file>views/AdThemeAnalysisView.qml</file>
+        <file>views/DanhMucCoSoView.qml</file>
+        <file>views/DanhMucSuKienView.qml</file>
+        <file>views/SettingsView.qml</file>
+    </qresource>
+</RCC>
