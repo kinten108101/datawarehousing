@@ -1,0 +1,9 @@
+.git/
+.env
+.env.*
+target/
+data/
+docs/
+.venv/
+__pycache__/
+*.pdf

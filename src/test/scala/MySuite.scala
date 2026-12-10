@@ -1,9 +1,10 @@
-// For more information on writing tests, see
-// https://scalameta.org/munit/docs/getting-started.html
+import dalatdss.services.WeatherSyncService
+
 class MySuite extends munit.FunSuite {
-  test("example test that succeeds") {
-    val obtained = 42
-    val expected = 42
-    assertEquals(obtained, expected)
+  test("classifyWeatherCode maps temperature and rainfall bands") {
+    assertEquals(WeatherSyncService.classifyWeatherCode(18.0, 12.0), "heavy_rain")
+    assertEquals(WeatherSyncService.classifyWeatherCode(16.0, 4.5), "mist_drizzle")
+    assertEquals(WeatherSyncService.classifyWeatherCode(15.2, 0.4), "crisp_dry")
+    assertEquals(WeatherSyncService.classifyWeatherCode(19.5, 0.5), "cool_clear")
   }
 }

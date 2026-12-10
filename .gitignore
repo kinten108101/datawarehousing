@@ -37,3 +37,13 @@ docs/
 # Qt Design Studio local user config
 *.qmlproject.qtds
 
+# Local environment & secrets
+.env
+.env.*
+!.env.example
+
+# Python cache / local env & raw downloaded datasets
+.venv/
+__pycache__/
+*.pyc
+data/raw/

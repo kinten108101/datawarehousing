@@ -8,9 +8,14 @@ lazy val root = project
     name := "datawarehousing",
     version := "0.1.0-SNAPSHOT",
     scalaVersion := scala3Version,
+    Compile / run / fork := true,
     libraryDependencies ++= Seq(
       "org.scalameta" %% "munit" % "1.3.6" % Test,
       ("org.apache.spark" %% "spark-core" % spark_4).cross(CrossVersion.for3Use2_13),
       ("org.apache.spark" %% "spark-sql"  % spark_4).cross(CrossVersion.for3Use2_13),
+      "org.postgresql" % "postgresql" % "42.7.5",
+      "com.zaxxer" % "HikariCP" % "6.3.0",
+      "com.lihaoyi" %% "cask" % "0.11.3",
+      "org.apache.commons" % "commons-csv" % "1.13.0",
     )
   )
