@@ -2,8 +2,6 @@
 
 Tài liệu này hướng dẫn thành viên trong nhóm cách cấu hình, khởi chạy và sử dụng **Backend Scala 3** kết nối với **TiDB Cloud (PostgreSQL-compatible)** hoặc **PostgreSQL local**, cũng như cách tích hợp dữ liệu Kaggle, Open-Meteo và giao diện Qt (`ui/`).
 
----
-
 ## 1. Tổng quan kiến trúc & Công nghệ
 
 * **Ngôn ngữ & Runtime:** Scala `3.10.0` (JVM / `sbt 2.0.10`)
@@ -22,8 +20,6 @@ Tài liệu này hướng dẫn thành viên trong nhóm cách cấu hình, kh�
   * [`src/main/scala/dalatdss/Main.scala`](src/main/scala/dalatdss/Main.scala) — định nghĩa toàn bộ REST endpoints tại cổng `8000`
   * [`sql/01_init_dw.sql`](sql/01_init_dw.sql) — DDL tạo 2 schema `raw` và `dw` (Star Schema: `dim_date`, `dim_theme`, `dim_segment`, `dim_weather`, `fact_theme_signal` + các bảng metadata/feedback)
   * [`sql/02_seed_reference.sql`](sql/02_seed_reference.sql) — seed dữ liệu tham chiếu mặc định (4 chủ đề, 3 phân khúc, 4 trạng thái thời tiết, 3 bộ trọng số, 3 sự kiện)
-
----
 
 ## 2. Cấu hình môi trường (`.env`)
 
@@ -53,8 +49,6 @@ Tài liệu này hướng dẫn thành viên trong nhóm cách cấu hình, kh�
 
 > **Bảo mật:** File `.env` đã được khai báo trong `.gitignore` và `.dockerignore`. Tuyệt đối không đưa mật khẩu DB hoặc Kaggle key lên GitHub.
 
----
-
 ## 3. Cách chạy Backend
 
 ### Cách A: Chạy bằng Docker Compose (Khuyên dùng)
@@ -82,8 +76,6 @@ sbt compile
 sbt test
 sbt run
 ```
-
----
 
 ## 4. Quy trình khởi tạo & kiểm tra nhanh (Quickstart)
 
@@ -118,8 +110,6 @@ Sau khi server chạy tại `http://localhost:8000`, mở terminal khác (PowerS
    Invoke-RestMethod -Method Post -Uri "http://localhost:8000/api/dw/seed-sample"
    ```
 
----
-
 ## 5. Danh sách REST API Endpoints
 
 ### System & Database
@@ -149,8 +139,6 @@ Sau khi server chạy tại `http://localhost:8000`, mở terminal khác (PowerS
 | `PATCH` | `/api/dss/events/:eventCode/toggle` | — | Bật / tắt `is_enabled` của sự kiện |
 | `PUT` | `/api/dss/weights` | `{"profile_name": "balanced", "w1_seasonal": 0.25, "w2_momentary": 0.30, "w3_sentiment": 0.25, "w4_weather": 0.20}` | Lưu bộ trọng số (tự chuẩn hóa tổng = 1) |
 | `POST` | `/api/dss/feedback` | `{"chosen_themes": ["cloud_glamping"], "w1_seasonal": 0.25, "w2_momentary": 0.30, "w3_sentiment": 0.25, "w4_weather": 0.20, "notes": "...", "auto_boost_momentary": true}` | Ghi nhận feedback chiến dịch vào `dw.dss_feedback_log` và cập nhật trọng số `balanced` |
-
----
 
 ## 6. Kiểm tra dữ liệu trực tiếp trong Database
 
