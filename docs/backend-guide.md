@@ -1,3 +1,6 @@
+> [!WARNING]
+> This document is work-in-progress / LLM-generated!
+
 # Hướng dẫn sử dụng Backend Scala 3 & Data Warehouse (TiDB / PostgreSQL)
 
 Tài liệu này hướng dẫn thành viên trong nhóm cách cấu hình, khởi chạy và sử dụng **Backend Scala 3** kết nối với **TiDB Cloud (PostgreSQL-compatible)** hoặc **PostgreSQL local**, cũng như cách tích hợp dữ liệu Kaggle, Open-Meteo và giao diện Qt (`ui/`).
