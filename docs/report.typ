@@ -58,13 +58,15 @@
   #image("images/Logo_bách_khoa-removebg-preview.png", width: 34mm)
 
   #v(5mm)
-  #text(size: 14pt, weight: "bold")[CO4031 - DATA WAREHOUSE AND DECISION SUPPORT SYSTEMS]
+  #text(size: 18pt, weight: "bold")[CO4031 - DATA WAREHOUSE AND \ DECISION SUPPORT SYSTEMS]
   #v(3mm)
   #line(length: 145mm, stroke: 0.5pt)
-  #v(4mm)
-  #text(size: 18pt, weight: "bold", fill: rgb("#0000CC"))[
-    ĐÀ LẠT TOURISM DATA WAREHOUSE AND \
-    MARKETING DECISION SUPPORT SYSTEM
+  #v(5mm)
+  #text(size: 18pt, weight: "bold")[ASSIGNMENT:]
+  #v(3mm)
+  #text(size: 24pt, weight: "bold", fill: rgb("#0000CC"))[
+    ĐÀ LẠT TOURISM DATA WAREHOUSE \ AND
+    MARKETING DECISION \ SUPPORT SYSTEM
   ]
   #v(4mm)
   #line(length: 145mm, stroke: 0.5pt)
@@ -90,9 +92,9 @@
 #heading(level: 1, numbering: none)[Abstract]
 This report presents the design and prototype implementation of a data warehouse-based decision support system for Đà Lạt tourism marketing. The proposed system consolidates tourism search trends, weather information, customer segments, events, and tourism themes to support campaign timing and theme selection for an online travel agency.
 
-The solution uses a classical two-level architecture with Google Trends, Open-Meteo, and supplementary tourism data as sources; Apache Spark and Scala as proposed data-staging technologies; PostgreSQL as the central analytical store; and a Qt/QML dashboard as the decision-support front end. A weighted model combines seasonal, momentary, sentiment, and weather components. The prototype also provides segment filtering, trend and signal exploration, what-if simulations, backup recommendations, weight presets, and campaign brief generation.
+The solution uses a classical two-level architecture with Google Trends, Open-Meteo, and supplementary tourism data as sources; a Scala backend for service and database access; Apache Spark as a proposed distributed data-staging technology; PostgreSQL or TiDB Cloud as the central analytical store; and a Qt/QML dashboard as the decision-support front end. A weighted model combines seasonal, momentary, sentiment, and weather components. The prototype also provides segment filtering, trend and signal exploration, what-if simulations, backup recommendations, weight presets, and campaign brief generation.
 
-The repository currently contains a complete interactive QML prototype with predefined weekly and theme data. The Scala codebase contains a minimal Spark dependency configuration and a basic Scala entry point, while live Spark ETL and PostgreSQL integration remain to be completed. This status distinction is maintained throughout the report.
+The repository currently contains a complete interactive QML prototype with predefined weekly and theme data. It also contains a Scala 3 REST backend with PostgreSQL/TiDB-compatible warehouse DDL, HikariCP connection pooling, Kaggle raw-data ingestion, Open-Meteo synchronization, database-backed what-if calculations, and management endpoints. Spark remains a configured dependency rather than an operational ETL pipeline, and the QML prototype is not yet connected to the REST backend. These status distinctions are maintained throughout the report.
 
 #heading(level: 1, numbering: none)[Table of Contents]
 #outline(title: none, indent: auto)
@@ -215,14 +217,14 @@ The proposed data warehouse-based decision support system (DW-DSS) centralizes t
 
 == System Architecture
 === Overall Architecture
-The project follows a classical two-level architecture: operational source systems feed an ETL staging area, data are stored in a centralized warehouse, and front-end tools access the centralized analytical layer [2].
+The project follows a classical two-level architecture: operational source systems feed an ETL staging area, data are stored in a centralized warehouse, and front-end tools access the centralized analytical layer [2]. The committed Scala backend provides the database and API portions of this architecture, while the QML application remains a separate in-memory prototype.
 
 #figure(
   image("images/arch_4layer_2level_dalat_dss-Classical Two-Level ETL DW Architecture.png", width: 100%),
   caption: [Project architecture diagram: source systems, Spark/Scala staging, centralized storage, and decision-support front end.]
 )
 
-The source diagram includes DuckDB as an alternative or prototype storage option. PostgreSQL remains the target warehouse technology described in this report; neither database is connected to the current QML prototype.
+The source diagram includes DuckDB as an alternative or prototype storage option. PostgreSQL remains the target warehouse technology described in this report. The Scala backend is configured for PostgreSQL/TiDB, while the current QML prototype remains unconnected to either database.
 
 === Data Source Layer
 - *Google Trends:* Search interest associated with theme keywords.
@@ -230,13 +232,13 @@ The source diagram includes DuckDB as an alternative or prototype storage option
 - *Kaggle:* Supplementary tourism datasets selected according to scope and availability.
 
 === Data Processing Layer
-Apache Spark and Scala are proposed for extraction, cleaning, normalization, keyword-theme mapping, aggregation, and loading.
+Scala is implemented for the REST backend, database access, ingestion orchestration, and database-backed DSS calculations. Apache Spark is configured as a dependency for future distributed processing, but no Spark ETL job currently runs.
 
 === Data Warehouse Layer
-PostgreSQL is the proposed centralized relational storage. A star schema separates descriptive dimensions from the analytical fact table.
+PostgreSQL is the target centralized relational storage. The repository now contains a PostgreSQL/TiDB-compatible DDL script for `raw` and `dw` schemas, conformed dimensions, `dw.fact_theme_signal`, model weights, events, feedback, and ingestion audit tables. TiDB Cloud is supported through PostgreSQL JDBC configuration.
 
 === Decision Support Layer
-Qt/QML provides the interactive dashboard, trend explorer, signal matrix, recommendations, simulations, settings, and campaign brief.
+Qt/QML provides the interactive dashboard, trend explorer, signal matrix, recommendations, simulations, settings, and campaign brief. A separate Scala/Cask REST service exposes warehouse snapshot, what-if, theme, event, weight, feedback, and ingestion operations.
 
 The logical data flow is:
 
@@ -290,7 +292,7 @@ The proposed star schema uses conformed dimensions and a central fact table, fol
 === Database Considerations
 Dimension surrogate keys should provide stable joins. Primary and foreign-key constraints maintain referential integrity. Indexes should cover date range, theme, segment, and weather filters. Analytical fact-table loads should be idempotent and support validation.
 
-#status("Proposed")[The star schema and table relationships are designed, but the repository does not yet contain a committed PostgreSQL implementation.]
+#status("Implemented database schema; integration partial")[The repository contains PostgreSQL/TiDB-compatible DDL and seed scripts for the star schema, model metadata, event, feedback, and ingestion-audit tables. The QML application is still not connected to this database.]
 
 == Analytical and Recommendation Model
 === Seasonal Trend Analysis
@@ -312,7 +314,7 @@ Outdoor themes have a rain-sensitivity value. Rain scenarios reduce outdoor weat
 === Composite Recommendation Score
 $ S(t) = w_1 S_"seasonal" + w_2 S_"momentary" + w_3 S_"sentiment" + w_4 S_"weather" $
 
-where $w_1+w_2+w_3+w_4=1$. The default balanced weights are $0.25$, $0.30$, $0.25$, and $0.20$. The viral preset is $0.15/0.45/0.25/0.15$ and the safe preset is $0.30/0.15/0.20/0.35$.
+where $w_1+w_2+w_3+w_4=1$. The default balanced weights are $0.25$, $0.30$, $0.25$, and $0.20$. The viral preset is ${0.15/0.45/0.25/0.15}$ and the safe preset is ${0.30/0.15/0.20/0.35}$.
 
 === Recommendation Strategy
 Themes are filtered by activity and segment, evaluated at the selected cursor date, sorted by composite score, and reduced to a top-three display. The backup recommendation is the first ranked indoor theme; if none exists, the lowest-ranked theme is returned.
@@ -347,17 +349,21 @@ Balanced, viral, and safe presets change the recommendation weights. The interfa
 = Application Development
 == Development Environment and Project Structure
 === Development Environment
-The repository uses Scala 3.10.0, Apache Spark 4.2.0, and MUnit 1.3.6 for tests. Spark dependencies use Scala 2.13 compatibility for Spark usage under the Scala 3 build. The UI is implemented in Qt Quick/QML.
+The repository uses Scala 3.10.0, Apache Spark 4.2.0, Cask 0.11.3, PostgreSQL JDBC 42.7.5, HikariCP 6.3.0, Commons CSV 1.13.0, and MUnit 1.3.6. Spark dependencies use Scala 2.13 compatibility under the Scala 3 build. The REST backend runs on port 8000 by default. The UI is implemented in Qt Quick/QML.
 
 === Project Structure
-- `src/main/scala/`: Scala application entry point.
+- `src/main/scala/dalatdss/`: Scala REST backend, configuration, database, and service code.
 - `src/test/scala/`: MUnit tests.
+- `sql/`: PostgreSQL/TiDB-compatible DDL and reference seed scripts.
+- `data/raw/`: Local cache area for downloaded Kaggle datasets.
 - `pipe/`: pipeline-related workspace.
 - `ui/`: QML application and reusable components.
 - `ui/components/`: dashboard cards and controls.
 - `ui/views/`: application views.
 - `docs/`: architecture, database, presentation, and report files.
 - `build.sbt`: Scala build configuration.
+- `docs/backend-guide.mdx`: backend setup, API, and database-operation guide. The guide is marked as work-in-progress and LLM-generated.
+- `Dockerfile` and `docker-compose.yml`: containerized backend and optional local PostgreSQL.
 
 The repository boundary is important for implementation interpretation:
 
@@ -366,26 +372,27 @@ The repository boundary is important for implementation interpretation:
   inset: 6pt,
   table.header[*Repository area*][*Status*][*Evidence*],
   [`ui/`], [Implemented prototype], [QML views, components, store, signals, scenarios, language dictionary],
-  [`build.sbt`], [Configured dependency layer], [Scala 3, Spark 4.2.0, and MUnit dependencies],
-  [`src/main/scala/`], [Minimal], [One Scala entry point printing a greeting],
-  [`src/test/scala/`], [Basic], [One MUnit example assertion],
-  [`pipe/`], [No detailed pipeline], [No operational ETL job documented in the source],
+  [`build.sbt`], [Configured dependency layer], [Scala 3, Spark 4.2.0, Cask, JDBC, HikariCP, Commons CSV, and MUnit],
+  [`src/main/scala/dalatdss/`], [Implemented backend], [Cask REST routes, database pool, DDL runner, Kaggle and Open-Meteo services, and DSS queries],
+  [`sql/`], [Implemented schema and seed], [`01_init_dw.sql` and `02_seed_reference.sql` create and seed `raw` and `dw`],
+  [`src/test/scala/`], [Focused unit test], [One MUnit test for weather-code classification],
+  [`pipe/`], [No detailed pipeline], [No operational Spark ETL job documented in the source],
   [`docs/*.drawio`], [Designed], [Architecture and logical star-schema diagrams],
 )
 
 == Data Pipeline and Warehouse Status
-The intended end-to-end pipeline is source extraction, staging, validation and transformation, dimension loading, fact loading, then analytical queries. The repository currently implements none of the external ingestion or database stages; the pipeline description below records the design needed to connect the existing UI to a data-backed service.
+The intended end-to-end pipeline is source extraction, staging, validation and transformation, dimension loading, fact loading, then analytical queries. The repository now implements database initialization, raw Kaggle ingestion, Open-Meteo synchronization, reference dimension loading, sample fact seeding, and database-backed DSS queries. It does not yet implement live Google Trends ingestion, a Spark transformation job, or QML-to-REST integration.
 
 #table(
   columns: (32mm, 36mm, 1fr),
   inset: 6pt,
   table.header[*Stage*][*Intended implementation*][*Repository evidence*],
-  [Search trends], [Collect theme keywords and interest series for the campaign geography and period], [Predefined weekly arrays in `DssStore.qml`; no live Google Trends client],
-  [Weather], [Retrieve date-aligned temperature and precipitation], [Predefined weather values; no Open-Meteo client],
-  [Supplemental data], [Import a selected tourism dataset with source and license metadata], [No selected dataset or importer],
-  [Transformation], [Validate dates and ranges, handle nulls and duplicates, normalize measures, map keywords to themes], [No Spark transformation job],
-  [Warehouse load], [Upsert dimensions first, then load facts with valid foreign keys], [No PostgreSQL DDL, loader, or connection],
-  [Analytics], [Query trend windows, compare themes and segments, rank by weighted score], [Equivalent prototype calculations execute against in-memory QML arrays],
+  [Search trends], [Collect theme keywords and interest series for the campaign geography and period], [No live Google Trends client; QML demo arrays remain],
+  [Weather], [Retrieve date-aligned temperature and precipitation], [Implemented Open-Meteo archive synchronization into `raw.open_meteo_daily` and `dw.dim_date`],
+  [Supplemental data], [Import a selected tourism dataset with source and license metadata], [Implemented generic Kaggle CSV download and raw-table loading; no tourism-specific transformation],
+  [Transformation], [Validate dates and ranges, handle nulls and duplicates, normalize measures, map keywords to themes], [No Spark transformation job; sample fact seeding uses fixed demonstration values],
+  [Warehouse load], [Upsert dimensions first, then load facts with valid foreign keys], [DDL and seed scripts are implemented; sample facts are upserted by `DssService.seedSampleFacts()`],
+  [Analytics], [Query trend windows, compare themes and segments, rank by weighted score], [Implemented as SQL-backed REST what-if and series operations; QML also has equivalent in-memory calculations],
 )
 
 For a future repeatable load, each ingestion batch should carry a source identifier, extraction timestamp, geographic scope, and batch status. Validation should quarantine invalid records rather than silently dropping them. Dimension records must be resolved before facts, and a unique key across the declared grain should prevent duplicate fact rows. These controls are proposed requirements, not implemented features.
@@ -435,8 +442,22 @@ The prototype events apply momentary boosts to linked themes during a date-range
 === Campaign Brief Generation
 `CampaignBriefModal.qml` summarizes top themes and backup options for manager, content, and partner roles. It supports copy and feedback actions.
 
+=== Scala REST Backend
+`src/main/scala/dalatdss/Main.scala` defines a Cask REST service on port 8000. The backend supports database health checks and initialization, Kaggle raw ingestion, Open-Meteo synchronization, warehouse snapshot retrieval, what-if ranking, theme-series drill-down, theme and event management, weight updates, feedback logging, and ingestion audit queries. CORS headers and JSON error responses are included for browser or dashboard clients.
+
+#table(
+  columns: (40mm, 1fr),
+  inset: 6pt,
+  table.header[*Endpoint group*][*Implemented operations*],
+  [System and database], [Root status, health check, DDL/seed initialization, sample fact seeding],
+  [Ingestion], [Kaggle CSV download and raw-table load, ingestion audit, Open-Meteo archive sync],
+  [DSS], [Snapshot, what-if ranking, theme series, theme/event create and toggle, weight update, feedback],
+)
+
+The REST service is implemented independently of the QML application. It has not yet been invoked by the QML UI, so there is no end-to-end UI-to-REST-to-database demonstration in the repository.
+
 == System Integration
-The QML prototype currently uses `DssStore.qml` as a single in-memory store. Theme, event, weather, segment, and trend data are predefined. Analytical calculations occur in QML functions. Live transfer from external sources or PostgreSQL is not connected.
+The QML prototype currently uses `DssStore.qml` as a single in-memory store. Theme, event, weather, segment, and trend data are predefined. Analytical calculations occur in QML functions. The Scala backend separately exposes warehouse snapshot, what-if, theme, event, weight, feedback, and ingestion operations. Live transfer from the REST backend to the QML application is not yet connected.
 
 == Application Execution and Demonstration
 The intended user workflow is:
@@ -459,14 +480,14 @@ Evaluation considers functional correctness, data quality, warehouse design, mod
   table.header[*Test Case*][*Expected Result*][*Evidence Status*],
   [Select time window], [Trend range and cursor stay within the selected window; visible series update], [Implemented in QML; not runtime-tested],
   [Change segment], [Only matching themes contribute to the displayed ranking], [Implemented in QML; not runtime-tested],
-  [Change weights], [Weights are normalized and the composite ranking is recalculated], [Implemented in QML; not runtime-tested],
+  [Change weights], [Weights are normalized and the composite ranking is recalculated], [Implemented in QML and REST service; not runtime-tested],
   [Enable rain], [Outdoor themes incur a penalty scaled by rain sensitivity; indoor themes receive a boost], [Implemented in QML; not runtime-tested],
   [Enable viral trend], [Momentary values increase and the ranking is recomputed], [Implemented in QML; not runtime-tested],
   [Generate brief], [The brief summarizes priority and backup themes for the chosen stakeholder role], [Implemented in QML; not runtime-tested],
   [Change language], [Visible labels switch between Vietnamese and English], [Implemented in QML; not runtime-tested],
 )
 
-#status("Code inspection only")[The listed interactions and backing QML functions exist in the prototype. The repository contains no automated UI test suite, executed test report, or captured demonstration evidence; therefore the table records expected behavior, not passing test results.]
+#status("Code inspection only")[The listed interactions and backing QML functions exist in the prototype. The backend has one focused MUnit weather-classification test, but the repository contains no automated UI test suite, endpoint integration test, executed test report, or captured demonstration evidence; therefore the table records expected behavior, not passing test results.]
 
 == ETL and Data Quality Evaluation
 Evaluation should be conducted after real extraction and warehouse loading are available. The following measures make quality checks reproducible:
@@ -486,7 +507,7 @@ Evaluation should be conducted after real extraction and warehouse loading are a
 No live dataset or ETL measurement is available, so completeness percentages, duplicate counts, and load rates are intentionally not invented. The logical and physical diagrams also differ in fact-table name and grain; the fact schema must be reconciled before the database validation can be considered complete.
 
 == Analytical Model and Scenario Evaluation
-The current arrays are normalized demonstration values, not observations. Validation should use a controlled fixture with known input values and verify both component adjustments and the final ordering.
+The current arrays are normalized demonstration values, not observations. The Scala backend calculates a separate database-backed what-if result by averaging warehouse facts and applying scenario adjustments. Validation should use controlled fixtures and verify both component adjustments and final ordering in each implementation.
 
 #table(
   columns: (34mm, 1fr, 43mm),
@@ -494,10 +515,10 @@ The current arrays are normalized demonstration values, not observations. Valida
   table.header[*Case*][*Expected calculation or behavior*][*Current evidence*],
   [Seasonal], [Historical recurring signal remains distinguishable from a short-term increase], [Illustrative series only],
   [Freshness], [Adjacent momentary delta at or above 0.025 is rising; at or below -0.025 is cooling], [Threshold implemented; untested],
-  [Rain], [Outdoor weather score is reduced by rain sensitivity; indoor score receives a fixed boost], [Rule implemented; untested],
-  [Cold], [Hotpot/cafe weather and momentary scores rise; cloud-glamping weather score falls], [Rule implemented; untested],
-  [Holiday], [Seasonal score increases by 0.14, capped to [0,1]], [Rule implemented; untested],
-  [Viral], [Momentary score is multiplied by 1.22 and capped to [0,1]], [Rule implemented; untested],
+  [Rain], [QML: outdoor score is reduced by rain sensitivity; backend: outdoor score decreases by 0.45 and indoor score decreases by 0.05], [Rules implemented; untested],
+  [Cold], [QML: theme-specific cold changes; backend: indoor weather increases by 0.08 and outdoor weather decreases by 0.05], [Rules implemented; untested],
+  [Holiday], [QML adds 0.14; backend adds 0.12 to seasonal score, capped to [0,1]], [Rules implemented; untested],
+  [Viral], [QML multiplies momentary score by 1.22; backend adds 0.15 to momentary score], [Rules implemented; untested],
   [Composite], [Weighted values are combined, clamped to [0,1], then ranked descending], [Calculation implemented; untested],
 )
 
@@ -512,8 +533,8 @@ No ETL execution time, database load time, query latency, or dashboard memory me
 The prototype supports theme discovery and comparison but does not prove campaign reach, spend efficiency, or conversion improvement. Evaluate decision speed by measuring the time marketing users need to produce a brief with and without the dashboard. Evaluate recommendation relevance through blinded expert ratings and, later, campaign outcomes such as click-through rate, booking conversion, and cost per acquisition. A controlled comparison or A/B test is required before attributing business improvement to the system.
 
 == Limitations
-- External data sources are not integrated live.
-- PostgreSQL is not implemented in the repository.
+- Live Google Trends ingestion is not implemented.
+- PostgreSQL/TiDB DDL and REST database access are implemented, but the QML application is not connected to the backend.
 - Spark ETL is not operational.
 - Theme data and 20-week weather/trend sequences are predefined.
 - Sentiment and recommendation data are illustrative.
@@ -532,6 +553,7 @@ This project addresses the need for structured, data-supported tourism campaign 
 - Developed the seasonal, momentary, sentiment, weather, and composite scoring approach.
 - Implemented an interactive QML dashboard prototype.
 - Implemented top recommendations, trend exploration, signal comparison, simulations, theme and event management, weight settings, and campaign briefs.
+- Implemented the Scala 3 REST backend, PostgreSQL/TiDB warehouse schema, HikariCP database pool, Kaggle raw ingestion, Open-Meteo synchronization, and database-backed what-if operations.
 
 == Contributions
 *Business contribution:* Provides a repeatable method for theme and segment decisions.
@@ -541,7 +563,7 @@ This project addresses the need for structured, data-supported tourism campaign 
 *Practical contribution:* Offers a user-facing interface for comparing campaign scenarios.
 
 == Limitations and Future Development
-Future work should complete Spark ETL, add PostgreSQL schema and data loading, integrate live sources, automate ingestion, improve sentiment analysis, validate the ranking model, and use real campaign conversion outcomes.
+Future work should complete Spark ETL, connect the QML application to the REST backend, integrate live Google Trends and tourism-specific transformations, automate ingestion, improve sentiment analysis, validate the ranking model, and use real campaign conversion outcomes.
 
 Other improvements include web or cloud deployment, authentication, scheduled refreshes, broader historical coverage, formal usability testing, audit logging, and rollback or data-quality alerts.
 
@@ -606,7 +628,7 @@ The documented presentation assignments are listed above. A final contribution s
   caption: [Four-layer architecture and source-to-front-end data flow.]
 )
 
-The source-to-front-end data flow is: source systems → ETL staging → PostgreSQL warehouse → QML application. Component interaction proceeds from the store to trend, matrix, recommendation, simulation, and campaign brief components.
+The intended source-to-front-end data flow is: source systems → ETL staging → PostgreSQL/TiDB warehouse → REST backend → QML application. The current repository implements the warehouse and REST portions, while the QML application still consumes its own in-memory store. Component interaction proceeds from that store to trend, matrix, recommendation, simulation, and campaign brief components.
 
 #heading(level: 1, numbering: none)[Appendix 4. Analytical Model and Mathematical Formulas]
 The prototype accepts four normalized component values per theme and cursor position:
@@ -633,7 +655,7 @@ where $r$ is the theme's configured rain sensitivity. Event boosts modify moment
 The repository does not contain screenshots of the running QML application. To avoid presenting mockups as captured evidence, no UI image is included here. For a final submission, capture the dashboard, trend explorer, signal matrix, ranked recommendations, simulation dock, theme and event management, settings, and campaign brief from the same application run, and include the selected segment, window, and active scenario in each caption.
 
 #heading(level: 1, numbering: none)[Appendix 6. Testing Documentation]
-The current MUnit suite contains one example assertion and does not test project behavior. A focused future test set should include:
+The current MUnit suite contains one weather-code classification test and does not test the REST API, database, ingestion, or DSS behavior. A focused future test set should include:
 
 + *Weight normalization:* balanced, viral, and safe presets each sum to 1; a total at or below 0.0001 produces four equal fallback weights.
 + *Score calculation:* known component inputs produce the expected weighted score and clamp at the boundaries.
@@ -645,10 +667,10 @@ The current MUnit suite contains one example assertion and does not test project
 UI tests should additionally verify range controls, language changes, add/edit/enable actions, brief generation, copy feedback, and reset behavior. These are recommended cases, not tests already run.
 
 #heading(level: 1, numbering: none)[Appendix 7. ETL Implementation Details]
-No extraction scripts, transformation routines, loading scripts, or logging configuration are committed. A production ETL run should preserve source provenance and batch identifiers, validate schema and date coverage, quarantine invalid rows with reasons, deduplicate at the declared grain, and load dimensions before facts. Credentials should be provided through a secret manager or environment configuration and must not be stored in source files. Retries should be idempotent, with clear success/failure counts and a recoverable batch state.
+The repository contains Kaggle raw-data ingestion and Open-Meteo synchronization, but no Spark transformation or complete fact-load pipeline. A production ETL run should preserve source provenance and batch identifiers, validate schema and date coverage, quarantine invalid rows with reasons, deduplicate at the declared grain, and load dimensions before facts. Credentials should be provided through a secret manager or environment configuration and must not be stored in source files. Retries should be idempotent, with clear success/failure counts and a recoverable batch state.
 
 #heading(level: 1, numbering: none)[Appendix 8. SQL Scripts]
-No PostgreSQL DDL or DML is committed. The following is an illustrative schema fragment for the report's conceptual grain, not an implemented migration. It must be reconciled with the detailed schema drawing (which names the fact `fact_theme_signal`) before use.
+The repository contains PostgreSQL/TiDB-compatible DDL in `sql/01_init_dw.sql`, including `dw.fact_theme_signal`, dimensions, model weights, events, feedback, and `raw.ingest_audit`. The following is an illustrative schema fragment for the report's conceptual grain. The implemented table name and grain are `dw.fact_theme_signal`, and the detailed schema drawing should be reconciled with the committed DDL before future migrations.
 
 ```sql
 CREATE TABLE fact_signal (
@@ -675,8 +697,8 @@ CREATE INDEX fact_signal_theme_date_idx
   inset: 6pt,
   table.header[*Source*][*Intended use*][*Current status*][*Limitations to record*],
   [Google Trends], [Search interest by theme keyword and time], [Not connected; demo arrays used], [Relative index, keyword ambiguity, geographic and temporal coverage],
-  [Open-Meteo], [Temperature and precipitation by date], [Not connected; demo weather values used], [Location, units, forecast/historical distinction, missing periods],
-  [Kaggle], [Supplementary tourism or review data], [Dataset not selected], [License, provenance, coverage, freshness, schema, and sampling bias],
+  [Open-Meteo], [Temperature and precipitation by date], [Archive sync implemented into `raw.open_meteo_daily`; not yet connected to the QML prototype], [Location, units, forecast/historical distinction, missing periods],
+  [Kaggle], [Supplementary tourism or review data], [Generic CSV raw ingestion implemented; tourism-specific dataset and transformation not selected], [License, provenance, coverage, freshness, schema, and sampling bias],
 )
 
 No final dataset has been ingested; record counts, collection periods, and measured completeness are therefore not reported.
@@ -686,4 +708,6 @@ No final dataset has been ingested; record counts, collection periods, and measu
 - Logical star schema: `docs/star_schema_dalat_dss.drawio`
 - Presentation outline: `docs/presentation.mdx`
 - QML application: `ui/`
-- Scala build: `build.sbt` and `src/main/scala/Main.scala`
+- Scala backend: `build.sbt`, `src/main/scala/dalatdss/Main.scala`, and `src/main/scala/dalatdss/services/`
+- Database scripts: `sql/01_init_dw.sql` and `sql/02_seed_reference.sql`
+- Backend guide and container setup: `docs/backend-guide.mdx`, `Dockerfile`, and `docker-compose.yml`
