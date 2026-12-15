@@ -33,6 +33,7 @@ metals.sbt
 
 # Docs
 docs/
+!docs/
 docs/*
 !docs/report.typ
 !docs/report.pdf
