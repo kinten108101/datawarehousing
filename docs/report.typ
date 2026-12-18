@@ -35,7 +35,7 @@
 
 #let status(tag, body) = [
   #block(fill: rgb("#eef3f8"), inset: 7pt, radius: 3pt, width: 100%)[
-    *Implementation status:* `#tag`. #body
+    Implementation status: `#tag`. #body
   ]
 ]
 
@@ -119,6 +119,7 @@ The objectives are to:
 + generate concise campaign briefs for stakeholders.
 
 == Project Scope
+The scope statement separates the organizational and technical boundaries of the project. It clarifies that the work is concerned with Đà Lạt tourism marketing rather than all OTA operations, and that the current repository demonstrates selected analytical and interface functions rather than a complete live production platform.
 #table(
   columns: (35mm, 1fr),
   inset: 7pt,
@@ -135,25 +136,26 @@ The objectives are to:
 == Report Organization
 The report contains six chapters. Chapter 1 introduces the project context and scope. Chapter 2 defines the business problem, stakeholders, KPIs, and requirements. Chapter 3 presents the proposed architecture, warehouse model, analytical approach, and technology choices. Chapter 4 describes the repository and distinguishes the implemented QML prototype from planned data and warehouse integration. Chapter 5 evaluates the evidence available and defines the tests needed for a production-ready system. Chapter 6 summarizes the work and future direction. References follow the six chapters; Appendix 1 is the teamwork report, with technical supporting material in subsequent appendices.
 
-The report also maintains an explicit implementation status. A function or design is described as *implemented* only when source code exists in the repository, *partial* when a dependency or interface exists without end-to-end integration, and *proposed* when it is represented in the design but not in the committed implementation.
+The report also maintains an explicit implementation status. A function or design is described as implemented only when source code exists in the repository, partial when a dependency or interface exists without end-to-end integration, and proposed when it is represented in the design but not in the committed implementation.
 
 = Business Problem Definition
 == Business Context
 The marketing team of an OTA plans campaigns for Đà Lạt. It must decide where to invest content, which customer segment to address, how long to run the campaign, and how to respond to changing conditions. These decisions involve four related time horizons:
 
-- *Long-term seasonality:* recurring demand associated with months or annual events;
-- *Recent interest:* changes detected over a short window;
-- *Public perception:* positive or negative sentiment surrounding a theme;
-- *Operating conditions:* temperature, precipitation, holidays, and events.
+- Long-term seasonality: recurring demand associated with months or annual events;
+- Recent interest: changes detected over a short window;
+- Public perception: positive or negative sentiment surrounding a theme;
+- Operating conditions: temperature, precipitation, holidays, and events.
 
 Historical seasonality, recent search interest, sentiment, weather, and events should be considered together rather than independently. A theme that is historically popular may be unsuitable during rain, while a less established theme may become attractive because of a sudden search increase or event.
 
 == Problem Statement
-*Main problem.* How can an OTA identify promising advertising themes, select appropriate customer segments, and make timely decisions by combining seasonal tourism patterns, recent search trends, sentiment information, and weather conditions?
+Main problem: How can an OTA identify promising advertising themes, select appropriate customer segments, and make timely decisions by combining seasonal tourism patterns, recent search trends, sentiment information, and weather conditions?
 
 The system should identify the strongest themes, distinguish seasonal demand from short-term trends, detect changes in interest, evaluate external conditions, and present approximately one to three priorities with alternatives.
 
 == Stakeholders
+The stakeholder description below distinguishes decision authority from data-system responsibilities. The marketing manager owns campaign choices, while supporting roles provide content, partner, or technical expertise; this separation helps determine whose view of a recommendation is most important and how feedback should be routed.
 #table(
   columns: (52mm, 1fr),
   inset: 7pt,
@@ -165,17 +167,17 @@ The system should identify the strongest themes, distinguish seasonal demand fro
 )
 
 == Business Questions
-- *BQ1 – Tourism opportunity:* Which themes have the greatest current advertising potential?
-- *BQ2 – Trend freshness:* Is interest rising because of a stable seasonal pattern or a temporary spike?
-- *BQ3 – Customer segmentation:* Which segment is most relevant to a theme?
-- *BQ4 – External conditions:* How do weather, holidays, or events affect attractiveness?
-- *BQ5 – Alternatives:* If the leading theme is unsuitable, which theme can serve as backup?
+- BQ1 – Tourism opportunity: Which themes have the greatest current advertising potential?
+- BQ2 – Trend freshness: Is interest rising because of a stable seasonal pattern or a temporary spike?
+- BQ3 – Customer segmentation: Which segment is most relevant to a theme?
+- BQ4 – External conditions: How do weather, holidays, or events affect attractiveness?
+- BQ5 – Alternatives: If the leading theme is unsuitable, which theme can serve as backup?
 
 == Business KPIs
-- *Marketing effectiveness:* The ability to select relevant themes and segments.
-- *Resource allocation effectiveness:* The ability to avoid unsuitable campaigns.
-- *Decision speed:* The ability to reduce collection and analysis time.
-- *Recommendation relevance:* The consistency of results with current conditions.
+- Marketing effectiveness: The ability to select relevant themes and segments.
+- Resource allocation effectiveness: The ability to avoid unsuitable campaigns.
+- Decision speed: The ability to reduce collection and analysis time.
+- Recommendation relevance: The consistency of results with current conditions.
 
 == Functional Requirements
 The system should allow the user to:
@@ -227,9 +229,9 @@ The project follows a classical two-level architecture: operational source syste
 The source diagram includes DuckDB as an alternative or prototype storage option. PostgreSQL remains the target warehouse technology described in this report. The Scala backend is configured for PostgreSQL/TiDB, while the current QML prototype remains unconnected to either database.
 
 === Data Source Layer
-- *Google Trends:* Search interest associated with theme keywords.
-- *Open-Meteo:* Weather attributes such as temperature and precipitation.
-- *Kaggle:* Supplementary tourism datasets selected according to scope and availability.
+- Google Trends: Search interest associated with theme keywords.
+- Open-Meteo: Weather attributes such as temperature and precipitation.
+- Kaggle: Supplementary tourism datasets selected according to scope and availability.
 
 === Data Processing Layer
 Scala is implemented for the REST backend, database access, ingestion orchestration, and database-backed DSS calculations. Apache Spark is configured as a dependency for future distributed processing, but no Spark ETL job currently runs.
@@ -274,6 +276,7 @@ The proposed star schema uses conformed dimensions and a central fact table, fol
 === Fact Table
 `fact_signal` represents the combination of date, tourism theme, customer segment, and weather condition.
 
+The table description summarizes the grain, measures, and references used to interpret the central analytical record. In a physical implementation, the grain statement must be reconciled with the project diagram so that fact keys and source measures are unique and unambiguous.
 #table(
   columns: (32mm, 1fr),
   inset: 7pt,
@@ -314,75 +317,55 @@ Outdoor themes have a rain-sensitivity value. Rain scenarios reduce outdoor weat
 === Composite Recommendation Score
 $ S(t) = w_1 S_"seasonal" + w_2 S_"momentary" + w_3 S_"sentiment" + w_4 S_"weather" $
 
-where $w_1+w_2+w_3+w_4=1$. The default balanced weights are $0.25$, $0.30$, $0.25$, and $0.20$. The viral preset is ${0.15/0.45/0.25/0.15}$ and the safe preset is ${0.30/0.15/0.20/0.35}$.
+where $w_1+w_2+w_3+w_4=1$. The default balanced preset assigns 0.25 to seasonal, 0.30 to momentary, 0.25 to sentiment, and 0.20 to weather. The viral preset assigns 0.15, 0.45, 0.25, and 0.15 respectively, while the safe preset assigns 0.30, 0.15, 0.20, and 0.35. These four values are shown in their order $(w_1, w_2, w_3, w_4)$ to avoid ambiguity.
 
 === Recommendation Strategy
 Themes are filtered by activity and segment, evaluated at the selected cursor date, sorted by composite score, and reduced to a top-three display. The backup recommendation is the first ranked indoor theme; if none exists, the lowest-ranked theme is returned.
 
 == What-If Simulation Design
-#table(
-  columns: (32mm, 1fr),
-  inset: 7pt,
-  table.header[*Scenario*][*Prototype behavior*],
-  [Rain], [Reduces outdoor themes by rain sensitivity; improves indoor themes],
-  [Cold weather], [Improves Hotpot and hilltop cafe, slightly penalizes cloud glamping],
-  [Holiday peak], [Adds 0.14 to seasonal values],
-  [Viral trend], [Multiplies momentary values by 1.22],
-)
+The what-if module allows a user to examine how external conditions could alter the ranking before making a campaign decision. Its purpose is not to predict a guaranteed outcome; it demonstrates the sensitivity of the current recommendation model to plausible changes in weather, events, and short-term interest.
 
-Balanced, viral, and safe presets change the recommendation weights. The interface supports reset and normalization of custom weights.
+Under the rain scenario, the weather suitability of outdoor themes is reduced according to their rain sensitivity, while indoor themes receive a smaller positive adjustment in the prototype. This makes rainy conditions useful for comparing weather-sensitive and weather-resilient alternatives rather than automatically eliminating every outdoor theme. The cold-weather scenario gives a positive adjustment to cold-weather food and cafe themes, adds to their momentary interest where configured, and reduces the suitability of cloud glamping. The holiday scenario increases seasonal interest, while the viral-trend scenario strengthens momentary interest. The recalculated components are clamped to the normal score range and combined again using the selected weights.
+
+The balanced, viral, and safe presets provide three different interpretations of importance among the model components. The viral preset gives greater emphasis to recent interest, whereas the safe preset gives greater emphasis to weather and seasonality. Users can also reset the simulation or normalize custom weights. The resulting ranking and backup recommendation should be interpreted together with the underlying component values, especially when two themes have closely separated scores.
 
 == Technology Selection
-#table(
-  columns: (30mm, 1fr),
-  inset: 7pt,
-  table.header[*Technology*][*Role and rationale*],
-  [Scala], [Main language for processing and domain logic [5]],
-  [Apache Spark], [Distributed extraction and transformation for larger datasets [4]],
-  [PostgreSQL], [Centralized relational warehouse and analytical queries [6]],
-  [Qt/QML], [Cross-platform, responsive desktop interface [9, 10]],
-  [Google Trends], [Search-interest proxy [7]],
-  [Open-Meteo], [Accessible weather observations [8]],
-  [Kaggle], [Potential supplementary tourism data],
-)
+Scala is used as the main implementation language for the REST backend, database access, and DSS operations [5]. It provides typed application code and integrates with the project build, although the current backend has more operational maturity than the Spark-related processing described in the proposal.
+
+Apache Spark is included as a distributed processing option for larger source datasets [4]. It is appropriate for scaling extraction and transformation stages, but no Spark job is currently implemented or executed in the repository. Spark therefore represents a planned processing capability rather than an established runtime component.
+
+PostgreSQL is the target centralized relational warehouse [6]. It is suitable for dimension and fact storage, constraints, indexes, and analytical queries. The repository also includes PostgreSQL-compatible/TiDB-oriented configuration and DDL. TiDB Cloud can be reached through the JDBC configuration, but the database service chosen for a run must be documented with the relevant environment settings.
+
+Qt and QML provide the interactive desktop decision-support interface [9, 10]. QML is responsible for dashboard composition and in-memory interactions in the prototype, while the Scala/Cask service provides a separate data-backed API. The UI is not yet connected to that API, so the two implementations should be treated as complementary rather than fully integrated.
+
+Google Trends is a planned source for search-interest signals [7]. Its relative index is useful as a proxy for changing attention, but comparisons depend on selected keywords, geography, period, and query scaling. Open-Meteo provides accessible historical weather observations [8] and is implemented as an archive synchronization service, although the synchronized weather measures are not yet connected to the QML recommendation flow.
+
+Kaggle is considered for supplementary tourism or review data, subject to license, provenance, freshness, and coverage review. No tourism-specific Kaggle transformation is currently implemented, so the technology should not be interpreted as a completed data integration.
 
 = Application Development
 == Development Environment and Project Structure
-=== Development Environment
-The repository uses Scala 3.10.0, Apache Spark 4.2.0, Cask 0.11.3, PostgreSQL JDBC 42.7.5, HikariCP 6.3.0, Commons CSV 1.13.0, and MUnit 1.3.6. Spark dependencies use Scala 2.13 compatibility under the Scala 3 build. The REST backend runs on port 8000 by default. The UI is implemented in Qt Quick/QML.
+The development environment uses Scala 3.10.0, Apache Spark 4.2.0, Cask 0.11.3, PostgreSQL JDBC 42.7.5, HikariCP 6.3.0, Commons CSV 1.13.0, and MUnit 1.3.6. Spark dependencies use Scala 2.13 compatibility under the Scala 3 build. The REST backend runs on port 8000 by default, while the UI is implemented in Qt Quick/QML.
 
-=== Project Structure
-- `src/main/scala/dalatdss/`: Scala REST backend, configuration, database, and service code.
-- `src/test/scala/`: MUnit tests.
-- `sql/`: PostgreSQL/TiDB-compatible DDL and reference seed scripts.
-- `data/raw/`: Local cache area for downloaded Kaggle datasets.
-- `pipe/`: pipeline-related workspace.
-- `ui/`: QML application and reusable components.
-- `ui/components/`: dashboard cards and controls.
-- `ui/views/`: application views.
-- `docs/`: architecture, database, presentation, and report files.
-- `build.sbt`: Scala build configuration.
-- `docs/backend-guide.mdx`: backend setup, API, and database-operation guide. The guide is marked as work-in-progress and LLM-generated.
-- `Dockerfile` and `docker-compose.yml`: containerized backend and optional local PostgreSQL.
+The project is organized around a backend module, a QML interface module, database-schema assets, tests, and supporting documentation and deployment files. `src/main/scala/dalatdss/` contains REST, configuration, database, ingestion, and DSS service code; `src/test/scala/` contains MUnit tests; `sql/` contains PostgreSQL/TiDB-compatible DDL and seed scripts; `ui/` contains the dashboard and reusable views; `docs/` contains diagrams and project documentation; and `Dockerfile` plus `docker-compose.yml` provide container-oriented deployment. `data/raw/` is a local cache for downloaded datasets, `pipe/` is a pipeline workspace, and `docs/backend-guide.mdx` is setup documentation that is marked work-in-progress and LLM-generated.
 
-The repository boundary is important for implementation interpretation:
+The module view is more useful than a repository-directory inventory for this report because the system is divided into responsibilities that may span several folders. The following table summarizes the implemented and incomplete modules, with enough detail to explain where each part of the solution resides and what can currently be demonstrated.
 
 #table(
   columns: (44mm, 30mm, 1fr),
   inset: 6pt,
-  table.header[*Repository area*][*Status*][*Evidence*],
-  [`ui/`], [Implemented prototype], [QML views, components, store, signals, scenarios, language dictionary],
-  [`build.sbt`], [Configured dependency layer], [Scala 3, Spark 4.2.0, Cask, JDBC, HikariCP, Commons CSV, and MUnit],
-  [`src/main/scala/dalatdss/`], [Implemented backend], [Cask REST routes, database pool, DDL runner, Kaggle and Open-Meteo services, and DSS queries],
-  [`sql/`], [Implemented schema and seed], [`01_init_dw.sql` and `02_seed_reference.sql` create and seed `raw` and `dw`],
-  [`src/test/scala/`], [Focused unit test], [One MUnit test for weather-code classification],
-  [`pipe/`], [No detailed pipeline], [No operational Spark ETL job documented in the source],
-  [`docs/*.drawio`], [Designed], [Architecture and logical star-schema diagrams],
+  table.header[*Module*][*Status*][*Responsibilities and evidence*],
+  [Decision-support UI], [Implemented prototype], [QML views, components, in-memory store, signal arrays, scenarios, theme/event management, and language dictionary],
+  [REST and application backend], [Implemented for several operations], [Cask routes, database pool, DDL runner, Kaggle and Open-Meteo services, and DSS operations in `dalatdss/`],
+  [Warehouse schema], [DDL and seed implemented], [`01_init_dw.sql` and `02_seed_reference.sql` create and seed raw and warehouse objects],
+  [Ingestion and processing], [Partial], [Raw Kaggle loading and Open-Meteo synchronization exist; tourism-specific transformation and Spark execution remain incomplete],
+  [Testing], [Minimal], [One MUnit weather-code classification test; REST, database, ingestion, and UI coverage are not yet automated],
+  [Deployment and supporting assets], [Partial], [Container files and architecture/schema diagrams exist, but full operational documentation is still incomplete],
 )
 
 == Data Pipeline and Warehouse Status
 The intended end-to-end pipeline is source extraction, staging, validation and transformation, dimension loading, fact loading, then analytical queries. The repository now implements database initialization, raw Kaggle ingestion, Open-Meteo synchronization, reference dimension loading, sample fact seeding, and database-backed DSS queries. It does not yet implement live Google Trends ingestion, a Spark transformation job, or QML-to-REST integration.
 
+The following pipeline description distinguishes the intended responsibilities of each stage from the evidence currently present in the repository. It is intended to make partial implementation visible without presenting planned work as completed data integration.
 #table(
   columns: (32mm, 36mm, 1fr),
   inset: 6pt,
@@ -398,8 +381,7 @@ The intended end-to-end pipeline is source extraction, staging, validation and t
 For a future repeatable load, each ingestion batch should carry a source identifier, extraction timestamp, geographic scope, and batch status. Validation should quarantine invalid records rather than silently dropping them. Dimension records must be resolved before facts, and a unique key across the declared grain should prevent duplicate fact rows. These controls are proposed requirements, not implemented features.
 
 == Decision Support Application Development
-=== Prototype Data and Domain Configuration
-The in-memory store defines four active tourism themes: Cloud Glamping, Seasonal Blooms, Hilltop Cafe, and Hotpot and Market. They represent a mix of outdoor and indoor experiences and correspond to Teens, Families, and Adults. The store also defines three events: Wild Sunflower Peak, Flower Festival and Christmas, and Cherry Blossom.
+_Prototype data and domain configuration._ The in-memory store defines four active tourism themes: Cloud Glamping, Seasonal Blooms, Hilltop Cafe, and Hotpot and Market. They represent a mix of outdoor and indoor experiences and correspond to Teens, Families, and Adults. The store also defines three events: Wild Sunflower Peak, Flower Festival and Christmas, and Cherry Blossom.
 
 #table(
   columns: (38mm, 28mm, 24mm, 40mm),
@@ -413,37 +395,15 @@ The in-memory store defines four active tourism themes: Cloud Glamping, Seasonal
 
 The store supplies twenty weekly points from October 10 to February 22. Each theme has separate predefined arrays for seasonal, momentary, sentiment, and weather signals. This structure supports deterministic UI behavior and scenario demonstrations, but it is not a substitute for source ingestion or a validated external dataset.
 
-=== Main Dashboard
-`Main.qml` hosts a frameless window, sidebar navigation, a stacked application view, and the campaign brief overlay.
+_Dashboard and analysis views._ `Main.qml` hosts a frameless window, sidebar navigation, a stacked application view, and the campaign brief overlay. `TrendExplorerCard.qml` displays the campaign time window and theme trends and supports range presets and cursor selection. `SignalMatrixPanel.qml` presents theme, segment, the seasonal-momentary-sentiment-weather mix, and composite score for comparison. `TopRecommendationStrip.qml` ranks the top one to three themes and displays a sparkline, keywords, segment, freshness badge, and score.
 
-=== Trend Explorer
-`TrendExplorerCard.qml` displays the campaign time window and theme trends. It supports range presets and cursor selection.
-
-=== Signal Matrix
-`SignalMatrixPanel.qml` presents theme, segment, the seasonal-momentary-sentiment-weather mix, and composite score for comparison.
-
-=== Recommendation Display
-`TopRecommendationStrip.qml` ranks the top one to three themes and displays a sparkline, keywords, segment, freshness badge, and score.
-
-=== Simulation Interface
-`SimulationBar.qml` provides rain, cold, holiday, and viral toggles, weight presets, reset, and a compact backup recommendation.
-
-=== Tourism Theme Management
-`DanhMucCoSoView.qml` supports theme management, keywords, segments, outdoor status, rain sensitivity, and activation.
-
-=== Event Management
-`DanhMucSuKienView.qml` supports event names, date ranges, linked themes, boosts, and activation.
+_Simulation and management functions._ `SimulationBar.qml` provides rain, cold, holiday, and viral toggles, weight presets, reset, and a compact backup recommendation. `DanhMucCoSoView.qml` supports theme management, keywords, segments, outdoor status, rain sensitivity, and activation. `DanhMucSuKienView.qml` supports event names, date ranges, linked themes, boosts, and activation.
 
 The prototype events apply momentary boosts to linked themes during a date-range match. The implemented example values are 0.18 for Wild Sunflower Peak, 0.22 for Flower Festival and Christmas, and 0.20 for Cherry Blossom. The event boost is scaled within `componentAt()` before the composite score is calculated.
 
-=== Settings and Weight Configuration
-`SettingsView.qml` exposes four normalized weights and language selection.
+_Settings and brief generation._ `SettingsView.qml` exposes four normalized weights and language selection. `CampaignBriefModal.qml` summarizes top themes and backup options for manager, content, and partner roles and supports copy and feedback actions.
 
-=== Campaign Brief Generation
-`CampaignBriefModal.qml` summarizes top themes and backup options for manager, content, and partner roles. It supports copy and feedback actions.
-
-=== Scala REST Backend
-`src/main/scala/dalatdss/Main.scala` defines a Cask REST service on port 8000. The backend supports database health checks and initialization, Kaggle raw ingestion, Open-Meteo synchronization, warehouse snapshot retrieval, what-if ranking, theme-series drill-down, theme and event management, weight updates, feedback logging, and ingestion audit queries. CORS headers and JSON error responses are included for browser or dashboard clients.
+_Scala REST backend._ `src/main/scala/dalatdss/Main.scala` defines a Cask REST service on port 8000. The backend supports database health checks and initialization, Kaggle raw ingestion, Open-Meteo synchronization, warehouse snapshot retrieval, what-if ranking, theme-series drill-down, theme and event management, weight updates, feedback logging, and ingestion audit queries. CORS headers and JSON error responses are included for browser or dashboard clients.
 
 #table(
   columns: (40mm, 1fr),
@@ -474,20 +434,21 @@ The intended user workflow is:
 Evaluation considers functional correctness, data quality, warehouse design, model behavior, recommendation relevance, usability, performance, and business usefulness.
 
 == Functional Testing
+The functional test plan below describes observable behavior for the principal dashboard and backend-supported interactions. Because an executed test report is not available in the repository, the table is an acceptance-oriented specification rather than a record of completed test outcomes.
 #table(
-  columns: (37mm, 1fr, 46mm),
+  columns: (37mm, 1fr),
   inset: 6pt,
-  table.header[*Test Case*][*Expected Result*][*Evidence Status*],
-  [Select time window], [Trend range and cursor stay within the selected window; visible series update], [Implemented in QML; not runtime-tested],
-  [Change segment], [Only matching themes contribute to the displayed ranking], [Implemented in QML; not runtime-tested],
-  [Change weights], [Weights are normalized and the composite ranking is recalculated], [Implemented in QML and REST service; not runtime-tested],
-  [Enable rain], [Outdoor themes incur a penalty scaled by rain sensitivity; indoor themes receive a boost], [Implemented in QML; not runtime-tested],
-  [Enable viral trend], [Momentary values increase and the ranking is recomputed], [Implemented in QML; not runtime-tested],
-  [Generate brief], [The brief summarizes priority and backup themes for the chosen stakeholder role], [Implemented in QML; not runtime-tested],
-  [Change language], [Visible labels switch between Vietnamese and English], [Implemented in QML; not runtime-tested],
+  table.header[*Test Case*][*Expected Result*],
+  [Select time window], [Trend range and cursor stay within the selected window; visible series update],
+  [Change segment], [Only matching themes contribute to the displayed ranking],
+  [Change weights], [Weights are normalized and the composite ranking is recalculated],
+  [Enable rain], [Outdoor themes incur a penalty scaled by rain sensitivity; indoor themes receive a boost],
+  [Enable viral trend], [Momentary values increase and the ranking is recomputed],
+  [Generate brief], [The brief summarizes priority and backup themes for the chosen stakeholder role],
+  [Change language], [Visible labels switch between Vietnamese and English],
 )
 
-#status("Code inspection only")[The listed interactions and backing QML functions exist in the prototype. The backend has one focused MUnit weather-classification test, but the repository contains no automated UI test suite, endpoint integration test, executed test report, or captured demonstration evidence; therefore the table records expected behavior, not passing test results.]
+The listed interactions and backing QML functions exist in the prototype. The backend has one focused MUnit weather-classification test, but the repository contains no automated UI test suite, endpoint integration test, executed test report, or captured demonstration evidence. The table therefore documents test intent rather than reported pass/fail results.
 
 == ETL and Data Quality Evaluation
 Evaluation should be conducted after real extraction and warehouse loading are available. The following measures make quality checks reproducible:
@@ -512,14 +473,14 @@ The current arrays are normalized demonstration values, not observations. The Sc
 #table(
   columns: (34mm, 1fr, 43mm),
   inset: 6pt,
-  table.header[*Case*][*Expected calculation or behavior*][*Current evidence*],
+  table.header[*Case*][*Expected calculation or behavior*][*Implementation position*],
   [Seasonal], [Historical recurring signal remains distinguishable from a short-term increase], [Illustrative series only],
-  [Freshness], [Adjacent momentary delta at or above 0.025 is rising; at or below -0.025 is cooling], [Threshold implemented; untested],
-  [Rain], [QML: outdoor score is reduced by rain sensitivity; backend: outdoor score decreases by 0.45 and indoor score decreases by 0.05], [Rules implemented; untested],
-  [Cold], [QML: theme-specific cold changes; backend: indoor weather increases by 0.08 and outdoor weather decreases by 0.05], [Rules implemented; untested],
-  [Holiday], [QML adds 0.14; backend adds 0.12 to seasonal score, capped to [0,1]], [Rules implemented; untested],
-  [Viral], [QML multiplies momentary score by 1.22; backend adds 0.15 to momentary score], [Rules implemented; untested],
-  [Composite], [Weighted values are combined, clamped to [0,1], then ranked descending], [Calculation implemented; untested],
+  [Freshness], [Adjacent momentary delta at or above 0.025 is rising; at or below -0.025 is cooling], [Threshold implemented],
+  [Rain], [QML: outdoor score is reduced by rain sensitivity; backend: outdoor score decreases by 0.45 and indoor score decreases by 0.05], [Rules implemented],
+  [Cold], [QML: theme-specific cold changes; backend: indoor weather increases by 0.08 and outdoor weather decreases by 0.05], [Rules implemented],
+  [Holiday], [QML adds 0.14; backend adds 0.12 to seasonal score, capped to [0,1]], [Rules implemented],
+  [Viral], [QML multiplies momentary score by 1.22; backend adds 0.15 to momentary score], [Rules implemented],
+  [Composite], [Weighted values are combined, clamped to [0,1], then ranked descending], [Calculation implemented],
 )
 
 The balanced, viral, and safe presets are respectively $(0.25, 0.30, 0.25, 0.20)$, $(0.15, 0.45, 0.25, 0.15)$, and $(0.30, 0.15, 0.20, 0.35)$ for seasonal, momentary, sentiment, and weather. Tests should verify that each preset sums to 1, a zero total produces the documented equal-weight fallback, and enabling one scenario does not mutate the underlying baseline arrays.
@@ -533,14 +494,13 @@ No ETL execution time, database load time, query latency, or dashboard memory me
 The prototype supports theme discovery and comparison but does not prove campaign reach, spend efficiency, or conversion improvement. Evaluate decision speed by measuring the time marketing users need to produce a brief with and without the dashboard. Evaluate recommendation relevance through blinded expert ratings and, later, campaign outcomes such as click-through rate, booking conversion, and cost per acquisition. A controlled comparison or A/B test is required before attributing business improvement to the system.
 
 == Limitations
-- Live Google Trends ingestion is not implemented.
-- PostgreSQL/TiDB DDL and REST database access are implemented, but the QML application is not connected to the backend.
-- Spark ETL is not operational.
-- Theme data and 20-week weather/trend sequences are predefined.
-- Sentiment and recommendation data are illustrative.
-- No real campaign conversion data is available.
-- No formal usability or accessibility tests are committed.
-- Authentication and multi-user management are absent.
+- The momentary-trend formulation is conceptual rather than empirically validated against historical data, and the prototype signals are predefined demonstration values rather than observed tourism demand.
+- The sentiment component is illustrative: no sentiment source or NLP method is implemented, and the model cannot demonstrate that sentiment has been measured reliably.
+- Weather sensitivity is represented by fixed adjustments and theme-specific rules; the assumed effects are not calibrated with observed tourist behavior or campaign outcomes.
+- The QML and backend implementations apply different scenario adjustments, so consistent model behavior must be established before both interfaces are compared or connected.
+- The available themes, events, customer segments, 20-week series, and weights are limited; recommendations may not generalize to other destinations, periods, or customer populations.
+- No real advertising campaign conversion or marketing-performance dataset is available, so recommendation relevance and business impact cannot be validated.
+- Weight choices and ranking stability have not been tested under sensitivity analysis. Small differences in normalized scores may also produce unstable top-three selections.
 
 = Conclusion
 == Project Summary
@@ -556,11 +516,11 @@ This project addresses the need for structured, data-supported tourism campaign 
 - Implemented the Scala 3 REST backend, PostgreSQL/TiDB warehouse schema, HikariCP database pool, Kaggle raw ingestion, Open-Meteo synchronization, and database-backed what-if operations.
 
 == Contributions
-*Business contribution:* Provides a repeatable method for theme and segment decisions.
+Business contribution: Provides a repeatable method for theme and segment decisions.
 
-*Technical contribution:* Demonstrates separation of sources, processing, storage, and decision support.
+Technical contribution: Demonstrates separation of sources, processing, storage, and decision support.
 
-*Practical contribution:* Offers a user-facing interface for comparing campaign scenarios.
+Practical contribution: Offers a user-facing interface for comparing campaign scenarios.
 
 == Limitations and Future Development
 Future work should complete Spark ETL, connect the QML application to the REST backend, integrate live Google Trends and tourism-specific transformations, automate ingestion, improve sentiment analysis, validate the ranking model, and use real campaign conversion outcomes.
@@ -571,9 +531,9 @@ Other improvements include web or cloud deployment, authentication, scheduled re
 Data warehousing and decision support can improve the speed and transparency of tourism marketing decisions. The current prototype demonstrates the intended workflow, while live data integration and experimental validation remain essential for operational use.
 
 #heading(level: 1, numbering: none)[References]
-+ [1] R. Kimball and M. Ross, *The Data Warehouse Toolkit: The Definitive Guide to Dimensional Modeling*. 3rd ed. Wiley, 2013.
-+ [2] W. H. Inmon, *Building the Data Warehouse*. 4th ed. Wiley, 2005.
-+ [3] E. Turban, R. Sharda, and D. Delen, *Decision Support and Business Intelligence Systems*. 10th ed. Pearson, 2014.
++ [1] R. Kimball and M. Ross, /The Data Warehouse Toolkit: The Definitive Guide to Dimensional Modeling/. 3rd ed. Wiley, 2013.
++ [2] W. H. Inmon, /Building the Data Warehouse/. 4th ed. Wiley, 2005.
++ [3] E. Turban, R. Sharda, and D. Delen, /Decision Support and Business Intelligence Systems/. 10th ed. Pearson, 2014.
 + [4] Apache Software Foundation, “Apache Spark documentation,” https://spark.apache.org/docs/latest/.
 + [5] Scala Contributors, “Scala 3 documentation,” https://docs.scala-lang.org/.
 + [6] The PostgreSQL Global Development Group, “PostgreSQL documentation,” https://www.postgresql.org/docs/.
@@ -585,25 +545,15 @@ Data warehousing and decision support can improve the speed and transparency of 
 #heading(level: 1, numbering: none)[Appendix 1. Teamwork Report]
 #heading(level: 2, numbering: none)[1.1 Team Member Information]
 #table(
-  columns: (10mm, 42mm, 28mm, 56mm, 22mm),
+  columns: (10mm, 42mm, 28mm, 78mm),
   inset: 5pt,
-  table.header[*No.*][*Full Name*][*Student ID*][*Documented Presentation Sections*][*Workload*],
-  [1], [Lê Nguyễn Gia Bảo], [2210216], [Sections 1–2], [To confirm],
-  [2], [Phan Quang Minh], [2252486], [Sections 7–8], [To confirm],
-  [3], [Trương Xuân Sang], [2353045], [Sections 3–4], [To confirm],
-  [4], [Nguyễn Tấn Hưng], [2352439], [Sections 5–6], [To confirm],
-  [5], [Đỗ Thái Phong], [2352903], [Sections 9–10], [To confirm],
+  table.header[*No.*][*Full Name*][*Student ID*][*Assigned Work*],
+  [1], [Lê Nguyễn Gia Bảo], [2210216], [Backend implementation module],
+  [2], [Phan Quang Minh], [2252486], [Frontend implementation module],
+  [3], [Trương Xuân Sang], [2353045], [Presentation file preparation],
+  [4], [Nguyễn Tấn Hưng], [2352439], [Video preparation],
+  [5], [Đỗ Thái Phong], [2352903], [Report preparation],
 )
-The source presentation documents speaking-section assignments, not implementation workload. The percentages and individual technical contributions must be confirmed by the team rather than inferred from presentation roles.
-
-#heading(level: 2, numbering: none)[1.2 Task Distribution]
-The project work spans business analysis, data-source review, dimensional design, analytical scoring, QML implementation, testing, report preparation, and presentation. The repository confirms the design artifacts and QML prototype, but does not provide authoritative task-allocation records for individual members.
-
-#heading(level: 2, numbering: none)[1.3 Collaboration and Coordination]
-The shared repository provides a common place for source, diagrams, and documentation. For final submission, the team should summarize the actual coordination cadence, communication channel, issue tracking method, and integration process used; these details are not documented in the available project files.
-
-#heading(level: 2, numbering: none)[1.4 Individual Contributions]
-The documented presentation assignments are listed above. A final contribution statement should be validated against each member's implementation work, commit history, design contributions, and report edits before submission.
 
 #heading(level: 1, numbering: none)[Appendix 2. Detailed Database Schema]
 #figure(
@@ -657,12 +607,12 @@ The repository does not contain screenshots of the running QML application. To a
 #heading(level: 1, numbering: none)[Appendix 6. Testing Documentation]
 The current MUnit suite contains one weather-code classification test and does not test the REST API, database, ingestion, or DSS behavior. A focused future test set should include:
 
-+ *Weight normalization:* balanced, viral, and safe presets each sum to 1; a total at or below 0.0001 produces four equal fallback weights.
-+ *Score calculation:* known component inputs produce the expected weighted score and clamp at the boundaries.
-+ *Scenario isolation:* rain, cold, holiday, and viral changes affect the intended signals without mutating baseline arrays.
-+ *Freshness classification:* deltas at, above, and below the ±0.025 thresholds map to rising, peak, or cooling.
-+ *Filtering and ordering:* inactive themes are excluded, segment filters are applied, and results sort descending by score.
-+ *Backup selection:* the first eligible indoor theme is chosen, with the documented fallback when none exists.
++ Weight normalization: balanced, viral, and safe presets each sum to 1; a total at or below 0.0001 produces four equal fallback weights.
++ Score calculation: known component inputs produce the expected weighted score and clamp at the boundaries.
++ Scenario isolation: rain, cold, holiday, and viral changes affect the intended signals without mutating baseline arrays.
++ Freshness classification: deltas at, above, and below the ±0.025 thresholds map to rising, peak, or cooling.
++ Filtering and ordering: inactive themes are excluded, segment filters are applied, and results sort descending by score.
++ Backup selection: the first eligible indoor theme is chosen, with the documented fallback when none exists.
 
 UI tests should additionally verify range controls, language changes, add/edit/enable actions, brief generation, copy feedback, and reset behavior. These are recommended cases, not tests already run.
 
