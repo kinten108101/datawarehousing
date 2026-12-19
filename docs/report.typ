@@ -1,5 +1,6 @@
 #import "credit.typ"
 #import "schema.typ"
+#import "system.typ"
 #set document(title: "Đà Lạt Data Warehouse and Decision Support System", author: "CSE-HCMUT Student Team")
 #set page(
   paper: "a4",
@@ -550,14 +551,7 @@ Data warehousing and decision support can improve the speed and transparency of 
 #set heading(numbering: none)
 #include credit
 #include schema
-
-#heading(level: 1, numbering: none)[Appendix 3. System Architecture Diagrams]
-#figure(
-  image("images/arch_4layer_2level_dalat_dss-Classical Two-Level ETL DW Architecture.png", width: 100%),
-  caption: [Four-layer architecture and source-to-front-end data flow.]
-)
-
-The intended source-to-front-end data flow is: source systems → ETL staging → PostgreSQL/TiDB warehouse → REST backend → QML application. The current repository implements the warehouse and REST portions, while the QML application still consumes its own in-memory store. Component interaction proceeds from that store to trend, matrix, recommendation, simulation, and campaign brief components.
+#include system
 
 #heading(level: 1, numbering: none)[Appendix 4. Analytical Model and Mathematical Formulas]
 The prototype accepts four normalized component values per theme and cursor position:
