@@ -195,36 +195,62 @@ Decision-making efficiency concerns the time and effort required to collect evid
 == Functional Requirements
 The functional requirements describe the services and interactions that the system should provide to support the business workflow. They are expressed at the level of observable behavior rather than implementation technology.
 
-FR-01 — Time-window and trend management. The system should allow a user to select a campaign period or range and should ensure that displayed trends, cursor values, and rankings remain within that window. Trend display should present theme interest over time and support comparison with the range and cursor selected by the user.
+FR-01 — Time-window and trend management. 
 
-FR-02 — Theme comparison. The system should make the differences among seasonal, momentary, sentiment, weather, and composite values visible rather than relying only on a final rank. This allows a user to inspect why a theme is prominent and to distinguish a stable pattern from a short-term change.
+The system should allow a user to select a campaign period or range and should ensure that displayed trends, cursor values, and rankings remain within that window. Trend display should present theme interest over time and support comparison with the range and cursor selected by the user.
 
-FR-03 — Customer-segment filtering. The system should update the eligible themes and recommendation list when a customer segment is selected. The signal and segment views should explain how each theme is classified and how customer relevance contributes to the decision.
+FR-02 — Theme comparison. 
 
-FR-04 — Opportunity ranking. The system should combine normalized indicators using configurable weights and present approximately one to three priority themes. The ranking should retain alternatives or backup themes so that the user is not forced to use an unsuitable first-ranked option.
+The system should make the differences among seasonal, momentary, sentiment, weather, and composite values visible rather than relying only on a final rank. This allows a user to inspect why a theme is prominent and to distinguish a stable pattern from a short-term change.
 
-FR-05 — What-if simulation. The system should allow the user to enable rain, cold, holiday, and viral assumptions and compare the recalculated ranking. Weight presets and custom weight normalization should have predictable, documented behavior.
+FR-03 — Customer-segment filtering. 
 
-FR-06 — Campaign brief generation. The system should summarize the priority themes, backup, relevant conditions, and role-oriented guidance in a format that can be copied or reviewed. The brief should preserve the campaign context used to produce the recommendation.
+The system should update the eligible themes and recommendation list when a customer segment is selected. The signal and segment views should explain how each theme is classified and how customer relevance contributes to the decision.
 
-FR-07 — Feedback collection. The system should allow the user to record whether a result was useful and to provide comments that can inform later review. Feedback should be associated with the recommendation and scenario when such context is available.
+FR-04 — Opportunity ranking. 
+
+The system should combine normalized indicators using configurable weights and present approximately one to three priority themes. The ranking should retain alternatives or backup themes so that the user is not forced to use an unsuitable first-ranked option.
+
+FR-05 — What-if simulation. 
+
+The system should allow the user to enable rain, cold, holiday, and viral assumptions and compare the recalculated ranking. Weight presets and custom weight normalization should have predictable, documented behavior.
+
+FR-06 — Campaign brief generation. 
+
+The system should summarize the priority themes, backup, relevant conditions, and role-oriented guidance in a format that can be copied or reviewed. The brief should preserve the campaign context used to produce the recommendation.
+
+FR-07 — Feedback collection. 
+
+The system should allow the user to record whether a result was useful and to provide comments that can inform later review. Feedback should be associated with the recommendation and scenario when such context is available.
 
 These requirements are interdependent: trend and window selection define the data shown, segment filtering narrows eligible themes, indicators explain why themes are ranked, simulation tests the stability of the ranking under changed assumptions, and brief generation converts the selected analysis into a reusable campaign artifact.
 
 == Non-Functional Requirements
 The non-functional requirements define quality characteristics that affect whether the functions can be operated reliably and maintained over time. They apply across the data pipeline, warehouse, analytical model, backend, and interface and should be considered as acceptance criteria rather than optional implementation preferences.
 
-NFR-01 — Data consistency. The system should use common date formats, identifiers, units, source coverage, and definitions across the interfaces and storage layers. It should not produce different analytical values for the same inputs solely because of inconsistent preprocessing or rounding.
+NFR-01 — Data consistency. 
 
-NFR-02 — Maintainability. Themes, keywords, events, weights, source configurations, and analytical rules should be changeable without modifying unrelated application code. Data contracts and model assumptions should be documented so that future changes can be reviewed and tested.
+The system should use common date formats, identifiers, units, source coverage, and definitions across the interfaces and storage layers. It should not produce different analytical values for the same inputs solely because of inconsistent preprocessing or rounding.
 
-NFR-03 — Usability. Dashboard labels and interactions should remain understandable to non-technical marketing users. Important values should be visible, uncertainty should not be hidden, and reset or backup actions should be readily available.
+NFR-02 — Maintainability. 
 
-NFR-04 — Performance. Time-window changes, filters, scenario changes, ranking, and brief generation should complete within an acceptable interactive response time. Specific targets should be established against the deployed backend and dataset rather than assumed.
+Themes, keywords, events, weights, source configurations, and analytical rules should be changeable without modifying unrelated application code. Data contracts and model assumptions should be documented so that future changes can be reviewed and tested.
 
-NFR-05 — Scalability. The architecture should accommodate additional themes, segments, sources, and longer historical periods without redesigning the entire analytical flow. Whether batch or distributed processing is necessary should be determined from measured volume rather than architectural preference alone.
+NFR-03 — Usability. 
 
-NFR-06 — Reliability. Missing, duplicated, out-of-range, or delayed data should be detected and handled according to documented rules. Failed ingestion or database operations should not silently replace valid prior results or present stale data as current.
+Dashboard labels and interactions should remain understandable to non-technical marketing users. Important values should be visible, uncertainty should not be hidden, and reset or backup actions should be readily available.
+
+NFR-04 — Performance. 
+
+Time-window changes, filters, scenario changes, ranking, and brief generation should complete within an acceptable interactive response time. Specific targets should be established against the deployed backend and dataset rather than assumed.
+
+NFR-05 — Scalability. 
+
+The architecture should accommodate additional themes, segments, sources, and longer historical periods without redesigning the entire analytical flow. Whether batch or distributed processing is necessary should be determined from measured volume rather than architectural preference alone.
+
+NFR-06 — Reliability. 
+
+Missing, duplicated, out-of-range, or delayed data should be detected and handled according to documented rules. Failed ingestion or database operations should not silently replace valid prior results or present stale data as current.
 
 == Business Workflow
 The expected workflow begins with the marketing user selecting an intended campaign period. The user then reviews the overall trend view and ranked themes to identify candidates that match the time horizon. After selecting or filtering a customer segment, the user examines the underlying seasonal, momentary, sentiment, and weather indicators to understand why a theme is ranked highly.
@@ -233,11 +259,11 @@ The next step is scenario analysis. Rain, cold, holiday, viral, and weight assum
 
 = Proposed Solution
 == Solution Overview
-The proposed data warehouse-based decision support system (DW-DSS) centralizes the data required for campaign decisions and presents the results through an analytical interface. A decision-support system is useful here because the problem is semi-structured: managers combine measured indicators with business judgment rather than following a single deterministic rule [3]. The warehouse provides consistent, reusable data; the recommendation model converts normalized indicators into a ranking; and the front end exposes both the result and its contributing signals so that the manager can review rather than blindly accept a recommendation.
+The proposed data warehouse-based decision support system (DW-DSS) centralizes the data required for campaign decisions and presents the results through an analytical interface. A decision-support system is useful here because the problem is semi-structured: managers combine measured indicators with business judgment rather than following a single deterministic rule #cite(<turban2014>). The warehouse provides consistent, reusable data; the recommendation model converts normalized indicators into a ranking; and the front end exposes both the result and its contributing signals so that the manager can review rather than blindly accept a recommendation.
 
 == System Architecture
 === Overall Architecture
-The project follows a classical two-level architecture: operational source systems feed an ETL staging area, data are stored in a centralized warehouse, and front-end tools access the centralized analytical layer [2]. The committed Scala backend provides database and API services, while the QML application provides the decision-support interface.
+The project follows a classical two-level architecture: operational source systems feed an ETL staging area, data are stored in a centralized warehouse, and front-end tools access the centralized analytical layer #cite(<inmon2005>). The committed Scala backend provides database and API services, while the QML application provides the decision-support interface.
 
 #figure(
   image("images/arch_4layer_2level_dalat_dss-Classical Two-Level ETL DW Architecture.png", width: 100%),
@@ -282,7 +308,7 @@ A Kaggle dataset can supplement the search and weather signals. The repository i
 
 == Data Warehouse Design
 === Dimensional Modeling
-The proposed star schema uses conformed dimensions and a central fact table, following dimensional-modeling principles [1]. It is suitable for filtering and aggregating by date, theme, segment, and weather.
+The proposed star schema uses conformed dimensions and a central fact table, following dimensional-modeling principles #cite(<kimball2013>). It is suitable for filtering and aggregating by date, theme, segment, and weather.
 
 #figure(
   image("images/Logical Star Schema.png", width: 100%),
@@ -346,17 +372,17 @@ Under the rain scenario, the weather suitability of outdoor themes is reduced ac
 The balanced, viral, and safe presets provide three different interpretations of importance among the model components. The viral preset gives greater emphasis to recent interest, whereas the safe preset gives greater emphasis to weather and seasonality. Users can also reset the simulation or normalize custom weights. The resulting ranking and backup recommendation should be interpreted together with the underlying component values, especially when two themes have closely separated scores.
 
 == Technology Selection
-Scala is selected for the REST backend and database-backed DSS operations [5] because the system requires typed application and domain logic, build-managed dependencies, and JDBC integration. Cask provides the HTTP route layer, while HikariCP and PostgreSQL JDBC support connection pooling and warehouse access.
+Scala is selected for the REST backend and database-backed DSS operations #cite(<scala-docs>) because the system requires typed application and domain logic, build-managed dependencies, and JDBC integration. Cask provides the HTTP route layer, while HikariCP and PostgreSQL JDBC support connection pooling and warehouse access.
 
-Apache Spark is adopted for distributed extraction and transformation [4] because it provides a scalable execution model for larger source datasets and increased processing parallelism. It complements the core database and application functions as a scale-up option rather than replacing the relational analytical workflow.
+Apache Spark is adopted for distributed extraction and transformation #cite(<spark-docs>) because it provides a scalable execution model for larger source datasets and increased processing parallelism. It complements the core database and application functions as a scale-up option rather than replacing the relational analytical workflow.
 
-PostgreSQL is chosen for the centralized warehouse [6] because the system needs relational dimensions and facts, referential constraints, indexes, joins, and a mature analytical SQL environment. The PostgreSQL/TiDB-compatible DDL also allows the warehouse to be deployed in standard PostgreSQL or compatible cloud database environments.
+PostgreSQL is chosen for the centralized warehouse #cite(<postgresql-docs>) because the system needs relational dimensions and facts, referential constraints, indexes, joins, and a mature analytical SQL environment. The PostgreSQL/TiDB-compatible DDL also allows the warehouse to be deployed in standard PostgreSQL or compatible cloud database environments.
 
-Qt and QML are used for the desktop decision-support interface [9, 10] because they support responsive composition of the dashboard, trend explorer, signal matrix, simulation controls, recommendation strip, management views, settings, and campaign brief.
+Qt and QML are used for the desktop decision-support interface #cite(<qt-docs>) #cite(<qt-qml>) because they support responsive composition of the dashboard, trend explorer, signal matrix, simulation controls, recommendation strip, management views, settings, and campaign brief.
 
-Google Trends is used as a possible source for measuring relative changes in tourist attention [7] because its search-interest index can represent selected themes over time. Its value depends on documenting keyword selection, geography, period, and the assumptions behind the relative index.
+Google Trends is used as a possible source for measuring relative changes in tourist attention #cite(<google-trends>) because its search-interest index can represent selected themes over time. Its value depends on documenting keyword selection, geography, period, and the assumptions behind the relative index.
 
-Open-Meteo is selected for weather observations [8] because it provides date-aligned temperature and precipitation data that can be represented as an external condition in the DSS.
+Open-Meteo is selected for weather observations #cite(<open-meteo>) because it provides date-aligned temperature and precipitation data that can be represented as an external condition in the DSS.
 
 Kaggle datasets are considered for supplementing search and weather signals with tourism or review information. A selected dataset can broaden warehouse coverage when its provenance, license, freshness, schema, and geographic relevance have been reviewed before transformation.
 
@@ -509,35 +535,13 @@ The sentiment component is represented as a normalized analytical signal and is 
 The core application components support interactive filtering, scenario recalculation, ranking, and brief generation. A complete performance assessment should report startup, ingestion, query, dashboard-response, and resource measurements under documented hardware and dataset conditions. These measurements can be recorded without changing the implemented core function set.
 
 == Business KPI Evaluation
-<<<<<<< HEAD
-The prototype supports theme discovery and comparison but does not prove campaign reach, spend efficiency, or conversion improvement. Evaluate decision speed by measuring the time marketing users need to produce a brief with and without the dashboard. Evaluate recommendation relevance through blinded expert ratings and, later, campaign outcomes such as click-through rate, booking conversion, and cost per acquisition. A controlled comparison or A/B test is required before attributing business improvement to the system.
-
-== Limitations
- - The momentary-trend formulation is conceptual rather than empirically validated against historical data, and the prototype signals are predefined demonstration values rather than observed tourism demand.
- - The sentiment component is illustrative: no sentiment source or NLP method is implemented, and the model cannot demonstrate that sentiment has been measured reliably.
- - Weather sensitivity is represented by fixed adjustments and theme-specific rules; the assumed effects are not calibrated with observed tourist behavior or campaign outcomes.
- - The QML and backend implementations apply different scenario adjustments, so consistent model behavior must be established before both interfaces are compared or connected.
- - The available themes, events, customer segments, 20-week series, and weights are limited; recommendations may not generalize to other destinations, periods, or customer populations.
- - No real advertising campaign conversion or marketing-performance dataset is available, so recommendation relevance and business impact cannot be validated.
- - Weight choices and ranking stability have not been tested under sensitivity analysis. Small differences in normalized scores may also produce unstable top-three selections.
-=======
 The system supports theme discovery, segment filtering, scenario comparison, alternative selection, and campaign brief preparation. Decision-making efficiency can be evaluated by measuring the time required to prepare a brief compared with the previous manual process. Recommendation relevance can be evaluated through expert review and campaign outcomes such as click-through rate, booking conversion, and cost per acquisition.
->>>>>>> 8c28a0f (docs: update report)
 
 = Conclusion
 == Project Summary
 This project addresses the need for structured, data-supported tourism campaign decisions in Đà Lạt. It proposes a four-layer DW-DSS, a dimensional analytical model, and an interactive Qt/QML application.
 
 == Achievements
-<<<<<<< HEAD
- - Defined the OTA marketing problem and stakeholder requirements.
- - Designed a classical two-level architecture.
- - Designed a logical star schema.
- - Developed the seasonal, momentary, sentiment, weather, and composite scoring approach.
- - Implemented an interactive QML dashboard prototype.
- - Implemented top recommendations, trend exploration, signal comparison, simulations, theme and event management, weight settings, and campaign briefs.
- - Implemented the Scala 3 REST backend, PostgreSQL/TiDB warehouse schema, HikariCP database pool, Kaggle raw ingestion, Open-Meteo synchronization, and database-backed what-if operations.
-=======
 - Defined the OTA marketing problem and stakeholder requirements.
 - Designed a classical two-level architecture.
 - Designed a logical star schema.
@@ -545,7 +549,6 @@ This project addresses the need for structured, data-supported tourism campaign 
 - Implemented an interactive QML dashboard.
 - Implemented top recommendations, trend exploration, signal comparison, simulations, theme and event management, weight settings, and campaign briefs.
 - Implemented the Scala 3 REST backend, PostgreSQL/TiDB warehouse schema, HikariCP database pool, Kaggle raw ingestion, Open-Meteo synchronization, and database-backed what-if operations.
->>>>>>> 8c28a0f (docs: update report)
 
 == Contributions
 Business contribution: Provides a repeatable method for theme and segment decisions.
@@ -564,26 +567,15 @@ Future work can also broaden live-source integration and tourism-specific transf
 == Final Remarks
 Data warehousing and decision support can improve the speed and transparency of tourism marketing decisions. The current implementation demonstrates the core frontend, backend, warehouse, ingestion, and recommendation workflow; further work can deepen data coverage, validation, integration, and production readiness.
 
-#heading(level: 1, numbering: none)[References]
-+ [1] R. Kimball and M. Ross, /The Data Warehouse Toolkit: The Definitive Guide to Dimensional Modeling/. 3rd ed. Wiley, 2013.
-+ [2] W. H. Inmon, /Building the Data Warehouse/. 4th ed. Wiley, 2005.
-+ [3] E. Turban, R. Sharda, and D. Delen, /Decision Support and Business Intelligence Systems/. 10th ed. Pearson, 2014.
-+ [4] Apache Software Foundation, “Apache Spark documentation,” https://spark.apache.org/docs/latest/.
-+ [5] Scala Contributors, “Scala 3 documentation,” https://docs.scala-lang.org/.
-+ [6] The PostgreSQL Global Development Group, “PostgreSQL documentation,” https://www.postgresql.org/docs/.
-+ [7] Google, “Google Trends Help,” https://support.google.com/trends/.
-+ [8] Open-Meteo, “Weather API documentation,” https://open-meteo.com/en/docs.
-+ [9] The Qt Project, “Qt documentation,” https://doc.qt.io/.
-+ [10] The Qt Project, “QML applications,” https://doc.qt.io/qt-6/qmlapplications.html.
+#bibliography("references.bib", title: [References], style: "ieee")
 
-<<<<<<< HEAD
 #set heading(numbering: (..nums) => "Appendix " + nums.pos().map(str).join(".") + ".")
 #counter(heading).update(0)
 #include credit
 #include schema
 #include system
 #include eqn
-=======
+/*
 #heading(level: 1, numbering: none)[Appendix 1. Teamwork Report]
 #heading(level: 2, numbering: none)[1.1 Team Member Information]
 #table(
@@ -642,7 +634,7 @@ $ W'_"outdoor" = op("clamp")_(0,1)(W - 0.55 r) $
 $ W'_"indoor" = op("clamp")_(0,1)(W + 0.14) $
 
 where $r$ is the theme's configured rain sensitivity. Event boosts modify momentary interest, holiday simulation adds 0.14 to seasonal interest, viral simulation multiplies momentary interest by 1.22, and cold simulation applies theme-specific changes. Modified values are capped to $[0,1]$. Themes are ranked in descending composite score; the backup is the first ranked indoor theme, or the last-ranked theme if all candidates are outdoor.
->>>>>>> 8c28a0f (docs: update report)
+*/
 
 #heading(level: 1, numbering: none)[Appendix 5. Application Screenshots]
 The repository does not contain screenshots of the running QML application. To avoid presenting mockups as captured evidence, no UI image is included here. For a final submission, capture the dashboard, trend explorer, signal matrix, ranked recommendations, simulation dock, theme and event management, settings, and campaign brief from the same application run, and include the selected segment, window, and active scenario in each caption.
