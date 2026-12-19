@@ -512,13 +512,13 @@ The prototype supports theme discovery and comparison but does not prove campaig
 This project addresses the need for structured, data-supported tourism campaign decisions in Đà Lạt. It proposes a four-layer DW-DSS, a dimensional analytical model, and an interactive Qt/QML application.
 
 == Achievements
-- Defined the OTA marketing problem and stakeholder requirements.
-- Designed a classical two-level architecture.
-- Designed a logical star schema.
-- Developed the seasonal, momentary, sentiment, weather, and composite scoring approach.
-- Implemented an interactive QML dashboard prototype.
-- Implemented top recommendations, trend exploration, signal comparison, simulations, theme and event management, weight settings, and campaign briefs.
-- Implemented the Scala 3 REST backend, PostgreSQL/TiDB warehouse schema, HikariCP database pool, Kaggle raw ingestion, Open-Meteo synchronization, and database-backed what-if operations.
+ - Defined the OTA marketing problem and stakeholder requirements.
+ - Designed a classical two-level architecture.
+ - Designed a logical star schema.
+ - Developed the seasonal, momentary, sentiment, weather, and composite scoring approach.
+ - Implemented an interactive QML dashboard prototype.
+ - Implemented top recommendations, trend exploration, signal comparison, simulations, theme and event management, weight settings, and campaign briefs.
+ - Implemented the Scala 3 REST backend, PostgreSQL/TiDB warehouse schema, HikariCP database pool, Kaggle raw ingestion, Open-Meteo synchronization, and database-backed what-if operations.
 
 == Contributions
 Business contribution: Provides a repeatable method for theme and segment decisions.
@@ -585,12 +585,12 @@ The repository does not contain screenshots of the running QML application. To a
 #heading(level: 1, numbering: none)[Appendix 6. Testing Documentation]
 The current MUnit suite contains one weather-code classification test and does not test the REST API, database, ingestion, or DSS behavior. A focused future test set should include:
 
-+ Weight normalization: balanced, viral, and safe presets each sum to 1; a total at or below 0.0001 produces four equal fallback weights.
-+ Score calculation: known component inputs produce the expected weighted score and clamp at the boundaries.
-+ Scenario isolation: rain, cold, holiday, and viral changes affect the intended signals without mutating baseline arrays.
-+ Freshness classification: deltas at, above, and below the ±0.025 thresholds map to rising, peak, or cooling.
-+ Filtering and ordering: inactive themes are excluded, segment filters are applied, and results sort descending by score.
-+ Backup selection: the first eligible indoor theme is chosen, with the documented fallback when none exists.
+ + Weight normalization: balanced, viral, and safe presets each sum to 1; a total at or below 0.0001 produces four equal fallback weights.
+ + Score calculation: known component inputs produce the expected weighted score and clamp at the boundaries.
+ + Scenario isolation: rain, cold, holiday, and viral changes affect the intended signals without mutating baseline arrays.
+ + Freshness classification: deltas at, above, and below the ±0.025 thresholds map to rising, peak, or cooling.
+ + Filtering and ordering: inactive themes are excluded, segment filters are applied, and results sort descending by score.
+ + Backup selection: the first eligible indoor theme is chosen, with the documented fallback when none exists.
 
 UI tests should additionally verify range controls, language changes, add/edit/enable actions, brief generation, copy feedback, and reset behavior. These are recommended cases, not tests already run.
 
@@ -632,10 +632,10 @@ CREATE INDEX fact_signal_theme_date_idx
 No final dataset has been ingested; record counts, collection periods, and measured completeness are therefore not reported.
 
 #heading(level: 1, numbering: none)[Appendix 10. Additional Materials]
-- Project architecture: `docs/arch_4layer_2level_dalat_dss.drawio`
-- Logical star schema: `docs/star_schema_dalat_dss.drawio`
-- Presentation outline: `docs/presentation.mdx`
-- QML application: `ui/`
-- Scala backend: `build.sbt`, `src/main/scala/dalatdss/Main.scala`, and `src/main/scala/dalatdss/services/`
-- Database scripts: `sql/01_init_dw.sql` and `sql/02_seed_reference.sql`
-- Backend guide and container setup: `docs/backend-guide.mdx`, `Dockerfile`, and `docker-compose.yml`
+ - Project architecture: `docs/arch_4layer_2level_dalat_dss.drawio`
+ - Logical star schema: `docs/star_schema_dalat_dss.drawio`
+ - Presentation outline: `docs/presentation.mdx`
+ - QML application: `ui/`
+ - Scala backend: `build.sbt`, `src/main/scala/dalatdss/Main.scala`, and `src/main/scala/dalatdss/services/`
+ - Database scripts: `sql/01_init_dw.sql` and `sql/02_seed_reference.sql`
+ - Backend guide and container setup: `docs/backend-guide.mdx`, `Dockerfile`, and `docker-compose.yml`
