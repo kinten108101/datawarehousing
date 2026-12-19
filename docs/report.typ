@@ -2,6 +2,7 @@
 #import "schema.typ"
 #import "system.typ"
 #import "eqn.typ"
+#import "sql.typ"
 #set document(title: "Đà Lạt Data Warehouse and Decision Support System", author: "CSE-HCMUT Student Team")
 #set page(
   columns: 1,
@@ -557,10 +558,10 @@ Data warehousing and decision support can improve the speed and transparency of 
 #include system
 #include eqn
 
-#heading(level: 1, numbering: none)[Appendix 5. Application Screenshots]
+#heading(level: 1)[Appendix 5. Application Screenshots]
 The repository does not contain screenshots of the running QML application. To avoid presenting mockups as captured evidence, no UI image is included here. For a final submission, capture the dashboard, trend explorer, signal matrix, ranked recommendations, simulation dock, theme and event management, settings, and campaign brief from the same application run, and include the selected segment, window, and active scenario in each caption.
 
-#heading(level: 1, numbering: none)[Appendix 6. Testing Documentation]
+#heading(level: 1)[Appendix 6. Testing Documentation]
 The current MUnit suite contains one weather-code classification test and does not test the REST API, database, ingestion, or DSS behavior. A focused future test set should include:
 
  + Weight normalization: balanced, viral, and safe presets each sum to 1; a total at or below 0.0001 produces four equal fallback weights.
@@ -572,32 +573,12 @@ The current MUnit suite contains one weather-code classification test and does n
 
 UI tests should additionally verify range controls, language changes, add/edit/enable actions, brief generation, copy feedback, and reset behavior. These are recommended cases, not tests already run.
 
-#heading(level: 1, numbering: none)[Appendix 7. ETL Implementation Details]
+#heading(level: 1)[Appendix 7. ETL Implementation Details]
 The repository contains Kaggle raw-data ingestion and Open-Meteo synchronization, but no Spark transformation or complete fact-load pipeline. A production ETL run should preserve source provenance and batch identifiers, validate schema and date coverage, quarantine invalid rows with reasons, deduplicate at the declared grain, and load dimensions before facts. Credentials should be provided through a secret manager or environment configuration and must not be stored in source files. Retries should be idempotent, with clear success/failure counts and a recoverable batch state.
 
-#heading(level: 1, numbering: none)[Appendix 8. SQL Scripts]
-The repository contains PostgreSQL/TiDB-compatible DDL in `sql/01_init_dw.sql`, including `dw.fact_theme_signal`, dimensions, model weights, events, feedback, and `raw.ingest_audit`. The following is an illustrative schema fragment for the report's conceptual grain. The implemented table name and grain are `dw.fact_theme_signal`, and the detailed schema drawing should be reconciled with the committed DDL before future migrations.
+#include sql
 
-```sql
-CREATE TABLE fact_signal (
-    date_key       INTEGER NOT NULL REFERENCES dim_date(date_key),
-    theme_key      INTEGER NOT NULL REFERENCES dim_theme(theme_key),
-    segment_key    INTEGER NOT NULL REFERENCES dim_segment(segment_key),
-    weather_key    INTEGER NOT NULL REFERENCES dim_weather(weather_key),
-    search_interest NUMERIC(5, 4),
-    mention_count  INTEGER NOT NULL DEFAULT 0,
-    seasonal_score NUMERIC(5, 4) NOT NULL CHECK (seasonal_score BETWEEN 0 AND 1),
-    momentary_score NUMERIC(5, 4) NOT NULL CHECK (momentary_score BETWEEN 0 AND 1),
-    sentiment_score NUMERIC(5, 4) NOT NULL CHECK (sentiment_score BETWEEN 0 AND 1),
-    weather_score  NUMERIC(5, 4) NOT NULL CHECK (weather_score BETWEEN 0 AND 1),
-    PRIMARY KEY (date_key, theme_key, segment_key, weather_key)
-);
-
-CREATE INDEX fact_signal_theme_date_idx
-    ON fact_signal (theme_key, date_key);
-```
-
-#heading(level: 1, numbering: none)[Appendix 9. Dataset Description]
+#heading(level: 1)[Appendix 9. Dataset Description]
 #table(
   columns: (32mm, 42mm, 38mm, 1fr),
   inset: 6pt,
@@ -609,7 +590,7 @@ CREATE INDEX fact_signal_theme_date_idx
 
 No final dataset has been ingested; record counts, collection periods, and measured completeness are therefore not reported.
 
-#heading(level: 1, numbering: none)[Appendix 10. Additional Materials]
+#heading(level: 1)[Appendix 10. Additional Materials]
  - Project architecture: `docs/arch_4layer_2level_dalat_dss.drawio`
  - Logical star schema: `docs/star_schema_dalat_dss.drawio`
  - Presentation outline: `docs/presentation.mdx`
