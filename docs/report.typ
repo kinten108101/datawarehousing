@@ -3,6 +3,7 @@
 #import "system.typ"
 #set document(title: "Đà Lạt Data Warehouse and Decision Support System", author: "CSE-HCMUT Student Team")
 #set page(
+  columns: 1,
   paper: "a4",
   margin: (left: 25mm, right: 20mm, top: 22mm, bottom: 22mm),
   footer: context [
