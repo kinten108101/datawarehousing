@@ -1,3 +1,5 @@
+#import "credit.typ"
+#import "schema.typ"
 #set document(title: "Đà Lạt Data Warehouse and Decision Support System", author: "CSE-HCMUT Student Team")
 #set page(
   paper: "a4",
@@ -542,35 +544,8 @@ Data warehousing and decision support can improve the speed and transparency of 
 + [9] The Qt Project, “Qt documentation,” https://doc.qt.io/.
 + [10] The Qt Project, “QML applications,” https://doc.qt.io/qt-6/qmlapplications.html.
 
-#heading(level: 1, numbering: none)[Appendix 1. Teamwork Report]
-#heading(level: 2, numbering: none)[1.1 Team Member Information]
-#table(
-  columns: (10mm, 42mm, 28mm, 78mm),
-  inset: 5pt,
-  table.header[*No.*][*Full Name*][*Student ID*][*Assigned Work*],
-  [1], [Lê Nguyễn Gia Bảo], [2210216], [Backend implementation module],
-  [2], [Phan Quang Minh], [2252486], [Frontend implementation module],
-  [3], [Trương Xuân Sang], [2353045], [Presentation file preparation],
-  [4], [Nguyễn Tấn Hưng], [2352439], [Video preparation],
-  [5], [Đỗ Thái Phong], [2352903], [Report preparation],
-)
-
-#heading(level: 1, numbering: none)[Appendix 2. Detailed Database Schema]
-#figure(
-  image("images/Physical DW Schema.png", width: 100%),
-  caption: [Physical star schema proposal, including keys, data types, and analytical measures; it is a design artifact, not a deployed database.]
-)
-
-#table(
-  columns: (38mm, 1fr),
-  inset: 6pt,
-  table.header[*Table*][*Key Attributes*],
-  [`dim_date`], [`date_key` PK, `full_date`, day, month, quarter, year, season],
-  [`dim_theme`], [`theme_key` PK, theme name, keywords, segment, outdoor, rain sensitivity, active],
-  [`dim_segment`], [`segment_key` PK, segment name],
-  [`dim_weather`], [`weather_key` PK, temperature, precipitation, weather class],
-  [`fact_signal`], [`date_key`, `theme_key`, `segment_key`, `weather_key`, search interest, mentions, scores],
-)
+#include credit
+#include schema
 
 #heading(level: 1, numbering: none)[Appendix 3. System Architecture Diagrams]
 #figure(
