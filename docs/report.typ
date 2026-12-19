@@ -140,22 +140,21 @@ The report also maintains an explicit implementation status. A function or desig
 
 = Business Problem Definition
 == Business Context
-The marketing team of an OTA plans campaigns for Đà Lạt. It must decide where to invest content, which customer segment to address, how long to run the campaign, and how to respond to changing conditions. These decisions involve four related time horizons:
+The proposed system operates within a marketing context for an online travel agency specializing in Đà Lạt tourism. Unlike a conventional hotel or attraction booking system, the system is intended to support campaign planning rather than transaction processing. Its principal users must decide which tourism theme is sufficiently attractive, which customer segment is relevant, and when a campaign should be activated. These decisions are made with incomplete, changing, and potentially conflicting information.
 
-- Long-term seasonality: recurring demand associated with months or annual events;
-- Recent interest: changes detected over a short window;
-- Public perception: positive or negative sentiment surrounding a theme;
-- Operating conditions: temperature, precipitation, holidays, and events.
+Đà Lạt's tourism demand is influenced by both recurring and transient patterns. Flower seasons, holidays, festivals, school breaks, and annual event periods can create predictable peaks. Search behavior and social discussion can also produce more immediate changes that are not explained by the long-term calendar alone. Weather introduces an additional operating constraint because rain, temperature, and outdoor suitability can alter the attractiveness of the same activity for different customers. A marketing team therefore needs to compare established demand with recent signals rather than treating a historical peak or a one-week spike as equally strong evidence.
 
-Historical seasonality, recent search interest, sentiment, weather, and events should be considered together rather than independently. A theme that is historically popular may be unsuitable during rain, while a less established theme may become attractive because of a sudden search increase or event.
+At present, relevant information may be dispersed among source platforms, reports, partner knowledge, and individual experience. A team member may need to manually reconcile search interest, weather forecasts, event schedules, and customer characteristics before preparing campaign options. Such a process can be slow, difficult to reproduce, and sensitive to subjective interpretation. The DW-DSS is proposed to provide a centralized analytical view and a consistent recommendation process while preserving the role of the marketing manager in making the final decision.
 
 == Problem Statement
-Main problem: How can an OTA identify promising advertising themes, select appropriate customer segments, and make timely decisions by combining seasonal tourism patterns, recent search trends, sentiment information, and weather conditions?
+Main problem: How can an OTA identify promising advertising themes, select appropriate customer segments, and make timely marketing decisions by combining seasonal tourism patterns, recent search trends, sentiment information, weather conditions, and scheduled events?
 
-The system should identify the strongest themes, distinguish seasonal demand from short-term trends, detect changes in interest, evaluate external conditions, and present approximately one to three priorities with alternatives.
+The problem is semi-structured. A campaign can be represented through measurable indicators, but the final choice also requires marketing judgment, budget constraints, partner availability, brand fit, and tolerance for uncertainty. The proposed system should therefore not merely return a single automatically selected theme. It should identify approximately one to three priority themes, explain the signals behind each result, show alternatives, and allow the user to test different assumptions.
+
+The intended decision process separates four related questions. First, which themes are attractive when historical seasonality is considered? Second, is current interest mainly supported by a recurring pattern or a recent short-term change? Third, which customer segment is relevant to a theme and how do segment-specific preferences affect the result? Fourth, how should weather, holidays, festivals, and user-adjustable what-if assumptions influence the final ranking? The answers should remain traceable to source values and the recommendation model rather than being presented as unexplained forecasts.
 
 == Stakeholders
-The stakeholder description below distinguishes decision authority from data-system responsibilities. The marketing manager owns campaign choices, while supporting roles provide content, partner, or technical expertise; this separation helps determine whose view of a recommendation is most important and how feedback should be routed.
+The following stakeholder roles differ in their decision authority and information needs. A marketing manager requires concise priorities, confidence indicators, and alternatives. A content strategist needs the selected theme, associated keywords, customer segment, and campaign conditions to prepare copy and visual concepts. A partner coordinator needs to understand which themes may create demand for hotels, restaurants, attractions, and other participating businesses. The data and technical team is responsible for source maintenance, warehouse integrity, analytical logic, application availability, and traceability. These roles should share the same underlying evidence even if they consume it in different levels of detail.
 #table(
   columns: (52mm, 1fr),
   inset: 7pt,
@@ -167,51 +166,55 @@ The stakeholder description below distinguishes decision authority from data-sys
 )
 
 == Business Questions
-- BQ1 – Tourism opportunity: Which themes have the greatest current advertising potential?
-- BQ2 – Trend freshness: Is interest rising because of a stable seasonal pattern or a temporary spike?
-- BQ3 – Customer segmentation: Which segment is most relevant to a theme?
-- BQ4 – External conditions: How do weather, holidays, or events affect attractiveness?
-- BQ5 – Alternatives: If the leading theme is unsuitable, which theme can serve as backup?
+The system is organized around five business questions. BQ1, tourism opportunity, asks which themes have the greatest current advertising potential. The answer must consider more than raw popularity: it should combine long-term demand, recent interest, sentiment, and weather suitability. BQ2, trend freshness, asks whether a change is a stable seasonal pattern or a temporary spike. This distinction is important because a seasonal peak may support advance campaign planning, whereas a viral increase may require faster action and carry greater uncertainty.
+
+BQ3, customer segmentation, asks which customer segment is most relevant to each theme and whether the ranking changes when a segment is selected. The system should make segment relevance explicit rather than applying a destination-wide ranking without qualification. BQ4, external conditions, asks how weather, holidays, and special events affect theme attractiveness. It is intended to support scenario comparison rather than assume that all external variables have the same effect on every tourism activity. BQ5, alternatives, asks what the team should consider if the highest-ranked theme is unsuitable because of budget, weather, inventory, brand fit, or partner availability. The backup should be understandable and should remain close enough to the user's constraints to be practically useful.
 
 == Business KPIs
-- Marketing effectiveness: The ability to select relevant themes and segments.
-- Resource allocation effectiveness: The ability to avoid unsuitable campaigns.
-- Decision speed: The ability to reduce collection and analysis time.
-- Recommendation relevance: The consistency of results with current conditions.
+Marketing effectiveness is interpreted as the ability to identify a theme and segment that are relevant to current tourism conditions. An effective system should reduce the chance of promoting an activity that is seasonally inappropriate or clearly inconsistent with the selected segment. This KPI cannot be proven from the prototype alone because it requires actual campaign or expert-evaluation outcomes.
+
+Resource allocation effectiveness concerns prioritizing opportunities and avoiding spending on unsuitable campaigns. For example, a system may support this KPI by separating weather-sensitive themes from alternatives and identifying backup options, but budget savings can only be measured after campaign execution.
+
+Decision-making efficiency concerns the time and effort required to collect evidence, compare themes, test scenarios, and prepare a campaign brief. In a future evaluation, this KPI could be measured by the time users require to complete a campaign-planning task with and without the system. Recommendation relevance concerns whether the system's output is consistent with available data and reasonable business interpretation. It can be evaluated through expert review and, later, campaign performance.
 
 == Functional Requirements
-The system should allow the user to:
-+ select a campaign time window;
-+ display trends over time;
-+ compare tourism themes;
-+ filter by customer segment;
-+ view seasonal, momentary, sentiment, and weather indicators;
-+ calculate and rank advertising opportunities;
-+ run what-if simulations;
-+ show backup recommendations;
-+ generate a campaign brief; and
-+ collect feedback.
+The functional requirements describe the services and interactions that the system should provide to support the business workflow. They are expressed at the level of observable behavior rather than implementation technology.
+
+FR-01 — Time-window and trend management. The system should allow a user to select a campaign period or range and should ensure that displayed trends, cursor values, and rankings remain within that window. Trend display should present theme interest over time and support comparison with the range and cursor selected by the user.
+
+FR-02 — Theme comparison. The system should make the differences among seasonal, momentary, sentiment, weather, and composite values visible rather than relying only on a final rank. This allows a user to inspect why a theme is prominent and to distinguish a stable pattern from a short-term change.
+
+FR-03 — Customer-segment filtering. The system should update the eligible themes and recommendation list when a customer segment is selected. The signal and segment views should explain how each theme is classified and how customer relevance contributes to the decision.
+
+FR-04 — Opportunity ranking. The system should combine normalized indicators using configurable weights and present approximately one to three priority themes. The ranking should retain alternatives or backup themes so that the user is not forced to use an unsuitable first-ranked option.
+
+FR-05 — What-if simulation. The system should allow the user to enable rain, cold, holiday, and viral assumptions and compare the recalculated ranking. Weight presets and custom weight normalization should have predictable, documented behavior.
+
+FR-06 — Campaign brief generation. The system should summarize the priority themes, backup, relevant conditions, and role-oriented guidance in a format that can be copied or reviewed. The brief should preserve the campaign context used to produce the recommendation.
+
+FR-07 — Feedback collection. The system should allow the user to record whether a result was useful and to provide comments that can inform later review. Feedback should be associated with the recommendation and scenario when such context is available.
+
+These requirements are interdependent: trend and window selection define the data shown, segment filtering narrows eligible themes, indicators explain why themes are ranked, simulation tests the stability of the ranking under changed assumptions, and brief generation converts the selected analysis into a reusable campaign artifact.
 
 == Non-Functional Requirements
-#table(
-  columns: (30mm, 1fr),
-  inset: 7pt,
-  table.header[*Requirement*][*Interpretation*],
-  [Consistency], [Common formats and definitions across sources],
-  [Maintainability], [Updates to themes, sources, events, and weights],
-  [Usability], [Clear dashboards for non-technical users],
-  [Performance], [Reasonable response times for dashboard operations],
-  [Scalability], [Additional sources and analytical functions],
-  [Reliability], [Missing and inconsistent data handling],
-)
+The non-functional requirements define quality characteristics that affect whether the functions can be operated reliably and maintained over time. They apply across the data pipeline, warehouse, analytical model, backend, and interface and should be considered as acceptance criteria rather than optional implementation preferences.
+
+NFR-01 — Data consistency. The system should use common date formats, identifiers, units, source coverage, and definitions across the interfaces and storage layers. It should not produce different analytical values for the same inputs solely because of inconsistent preprocessing or rounding.
+
+NFR-02 — Maintainability. Themes, keywords, events, weights, source configurations, and analytical rules should be changeable without modifying unrelated application code. Data contracts and model assumptions should be documented so that future changes can be reviewed and tested.
+
+NFR-03 — Usability. Dashboard labels and interactions should remain understandable to non-technical marketing users. Important values should be visible, uncertainty should not be hidden, and reset or backup actions should be readily available.
+
+NFR-04 — Performance. Time-window changes, filters, scenario changes, ranking, and brief generation should complete within an acceptable interactive response time. Specific targets should be established against the deployed backend and dataset rather than assumed.
+
+NFR-05 — Scalability. The architecture should accommodate additional themes, segments, sources, and longer historical periods without redesigning the entire analytical flow. Whether batch or distributed processing is necessary should be determined from measured volume rather than architectural preference alone.
+
+NFR-06 — Reliability. Missing, duplicated, out-of-range, or delayed data should be detected and handled according to documented rules. Failed ingestion or database operations should not silently replace valid prior results or present stale data as current.
 
 == Business Workflow
-+ Select the intended campaign period.
-+ Review trends and ranked themes.
-+ Examine the signal breakdown and segment relevance.
-+ Apply rain, cold, holiday, viral, or weight scenarios.
-+ Review priority and backup themes.
-+ Generate and copy a campaign brief.
+The expected workflow begins with the marketing user selecting an intended campaign period. The user then reviews the overall trend view and ranked themes to identify candidates that match the time horizon. After selecting or filtering a customer segment, the user examines the underlying seasonal, momentary, sentiment, and weather indicators to understand why a theme is ranked highly.
+
+The next step is scenario analysis. Rain, cold, holiday, viral, and weight assumptions are applied to test whether a preferred theme remains attractive under plausible changes. If the leading option becomes unsuitable or too sensitive to assumptions, the user compares the backup and alternative themes. The final stage is to review the selected priorities and generate a campaign brief that can be shared with content, partner, and management stakeholders. Feedback recorded during this stage should be associated with the recommendation and scenario so that future evaluations can distinguish interface usability issues from model relevance problems.
 
 = Proposed Solution
 == Solution Overview
@@ -330,17 +333,17 @@ Under the rain scenario, the weather suitability of outdoor themes is reduced ac
 The balanced, viral, and safe presets provide three different interpretations of importance among the model components. The viral preset gives greater emphasis to recent interest, whereas the safe preset gives greater emphasis to weather and seasonality. Users can also reset the simulation or normalize custom weights. The resulting ranking and backup recommendation should be interpreted together with the underlying component values, especially when two themes have closely separated scores.
 
 == Technology Selection
-Scala is used as the main implementation language for the REST backend, database access, and DSS operations [5]. It provides typed application code and integrates with the project build, although the current backend has more operational maturity than the Spark-related processing described in the proposal.
+In order to implement typed REST backend logic, database access, and database-backed DSS operations [5], Scala is used because it integrates with the project build and provides a statically typed implementation for the application and service modules. The current backend has more operational maturity than the Spark-related processing described in the proposal.
 
-Apache Spark is included as a distributed processing option for larger source datasets [4]. It is appropriate for scaling extraction and transformation stages, but no Spark job is currently implemented or executed in the repository. Spark therefore represents a planned processing capability rather than an established runtime component.
+In order to process larger source datasets through distributed extraction and transformation, Apache Spark is included [4] because it provides scalable data-processing capabilities for volume and parallelism that exceed the needs of the current prototype. However, no Spark job is currently implemented or executed in the repository, so Spark represents a planned processing capability rather than an established runtime component.
 
-PostgreSQL is the target centralized relational warehouse [6]. It is suitable for dimension and fact storage, constraints, indexes, and analytical queries. The repository also includes PostgreSQL-compatible/TiDB-oriented configuration and DDL. TiDB Cloud can be reached through the JDBC configuration, but the database service chosen for a run must be documented with the relevant environment settings.
+In order to store conformed dimensions and analytical facts and to execute constrained relational queries, PostgreSQL is selected [6] because it supports dimension and fact storage, primary and foreign-key constraints, indexes, and analytical SQL. The repository also includes PostgreSQL-compatible/TiDB-oriented configuration and DDL. TiDB Cloud can be reached through the JDBC configuration, but the database service chosen for a run must be documented with the relevant environment settings.
 
-Qt and QML provide the interactive desktop decision-support interface [9, 10]. QML is responsible for dashboard composition and in-memory interactions in the prototype, while the Scala/Cask service provides a separate data-backed API. The UI is not yet connected to that API, so the two implementations should be treated as complementary rather than fully integrated.
+In order to provide an interactive desktop decision-support interface [9, 10], Qt and QML are used because they allow the dashboard, trend, matrix, simulation, and brief components to be composed as a responsive application. QML is responsible for dashboard composition and in-memory interactions in the prototype, while the Scala/Cask service provides a separate data-backed API. The UI is not yet connected to that API, so the two implementations should be treated as complementary rather than fully integrated.
 
-Google Trends is a planned source for search-interest signals [7]. Its relative index is useful as a proxy for changing attention, but comparisons depend on selected keywords, geography, period, and query scaling. Open-Meteo provides accessible historical weather observations [8] and is implemented as an archive synchronization service, although the synchronized weather measures are not yet connected to the QML recommendation flow.
+In order to obtain a planned proxy for changing tourist attention, Google Trends is considered [7] because its relative search-interest index can represent selected themes over time. It is useful only when comparisons account for selected keywords, geography, period, and query scaling. Open-Meteo is used for accessible historical weather observations [8] because it provides date-aligned temperature and precipitation data and is implemented as an archive synchronization service, although the synchronized measures are not yet connected to the QML recommendation flow.
 
-Kaggle is considered for supplementary tourism or review data, subject to license, provenance, freshness, and coverage review. No tourism-specific Kaggle transformation is currently implemented, so the technology should not be interpreted as a completed data integration.
+In order to supplement search and weather signals with tourism or review data, Kaggle is considered because it provides potentially relevant datasets subject to license, provenance, freshness, and coverage review. No tourism-specific Kaggle transformation is currently implemented, so the technology should not be interpreted as a completed data integration.
 
 = Application Development
 == Development Environment and Project Structure
