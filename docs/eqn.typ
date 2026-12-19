@@ -1,4 +1,4 @@
-= Appendix 4. Analytical Model and Mathematical Formulas
+= Analytical Model and Mathematical Formulas
 
 The prototype accepts four normalized component values per theme and cursor position:
 

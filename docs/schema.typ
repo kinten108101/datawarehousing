@@ -1,4 +1,4 @@
-= Appendix 2. Detailed Database Schema
+= Detailed Database Schema
 
 #figure(
   image("images/Physical DW Schema.png", width: 100%),

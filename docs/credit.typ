@@ -1,4 +1,4 @@
-= Appendix 1. Teamwork Report
+= Teamwork Report
 
 #table(
   columns: (10mm, 42mm, 28mm, 78mm),

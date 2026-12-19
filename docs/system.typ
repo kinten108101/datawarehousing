@@ -1,4 +1,4 @@
-= Appendix 3. System Architecture Diagrams
+= System Architecture Diagrams
 
 #figure(
   image("images/arch_4layer_2level_dalat_dss-Classical Two-Level ETL DW Architecture.png", width: 100%),
