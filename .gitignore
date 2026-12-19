@@ -34,8 +34,7 @@ metals.sbt
 # Docs
 docs/
 !docs/
-docs/*
-!docs/report.typ
+!docs/**/*.typ
 !docs/report.pdf
 
 # Qt Design Studio local user config
