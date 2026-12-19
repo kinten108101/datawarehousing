@@ -236,9 +236,9 @@ The project follows a classical two-level architecture: operational source syste
 The source diagram includes DuckDB as an alternative or prototype storage option. PostgreSQL remains the target warehouse technology described in this report. The Scala backend is configured for PostgreSQL/TiDB, while the current QML prototype remains unconnected to either database.
 
 === Data Source Layer
-- Google Trends: Search interest associated with theme keywords.
-- Open-Meteo: Weather attributes such as temperature and precipitation.
-- Kaggle: Supplementary tourism datasets selected according to scope and availability.
+ - Google Trends: Search interest associated with theme keywords.
+ - Open-Meteo: Weather attributes such as temperature and precipitation.
+ - Kaggle: Supplementary tourism datasets selected according to scope and availability.
 
 === Data Processing Layer
 Scala is implemented for the REST backend, database access, ingestion orchestration, and database-backed DSS calculations. Apache Spark is configured as a dependency for future distributed processing, but no Spark ETL job currently runs.
@@ -501,13 +501,13 @@ No ETL execution time, database load time, query latency, or dashboard memory me
 The prototype supports theme discovery and comparison but does not prove campaign reach, spend efficiency, or conversion improvement. Evaluate decision speed by measuring the time marketing users need to produce a brief with and without the dashboard. Evaluate recommendation relevance through blinded expert ratings and, later, campaign outcomes such as click-through rate, booking conversion, and cost per acquisition. A controlled comparison or A/B test is required before attributing business improvement to the system.
 
 == Limitations
-- The momentary-trend formulation is conceptual rather than empirically validated against historical data, and the prototype signals are predefined demonstration values rather than observed tourism demand.
-- The sentiment component is illustrative: no sentiment source or NLP method is implemented, and the model cannot demonstrate that sentiment has been measured reliably.
-- Weather sensitivity is represented by fixed adjustments and theme-specific rules; the assumed effects are not calibrated with observed tourist behavior or campaign outcomes.
-- The QML and backend implementations apply different scenario adjustments, so consistent model behavior must be established before both interfaces are compared or connected.
-- The available themes, events, customer segments, 20-week series, and weights are limited; recommendations may not generalize to other destinations, periods, or customer populations.
-- No real advertising campaign conversion or marketing-performance dataset is available, so recommendation relevance and business impact cannot be validated.
-- Weight choices and ranking stability have not been tested under sensitivity analysis. Small differences in normalized scores may also produce unstable top-three selections.
+ - The momentary-trend formulation is conceptual rather than empirically validated against historical data, and the prototype signals are predefined demonstration values rather than observed tourism demand.
+ - The sentiment component is illustrative: no sentiment source or NLP method is implemented, and the model cannot demonstrate that sentiment has been measured reliably.
+ - Weather sensitivity is represented by fixed adjustments and theme-specific rules; the assumed effects are not calibrated with observed tourist behavior or campaign outcomes.
+ - The QML and backend implementations apply different scenario adjustments, so consistent model behavior must be established before both interfaces are compared or connected.
+ - The available themes, events, customer segments, 20-week series, and weights are limited; recommendations may not generalize to other destinations, periods, or customer populations.
+ - No real advertising campaign conversion or marketing-performance dataset is available, so recommendation relevance and business impact cannot be validated.
+ - Weight choices and ranking stability have not been tested under sensitivity analysis. Small differences in normalized scores may also produce unstable top-three selections.
 
 = Conclusion
 == Project Summary
