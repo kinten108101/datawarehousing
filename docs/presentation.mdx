@@ -85,7 +85,7 @@ This is how decision makers will use our system implementation and be supported 
 
  1. Set time window / range for campaign
  2. Show all theme trends
- 3. (Drill-down) analysize of the theme trends
+ 3. (Drill-down) analyze of the theme trends
  4. What-if simulation
  5. Report and feedback
 
@@ -97,6 +97,16 @@ score(t) = w1 x Seasonal(t) + w2 x Momentary(t) + w3 x Sentiment(t) + w4 x Weath
 
 where w1 + w2 + w3 + w4 = 1 and 0 \<= w1,w2,w3,w4 \<= 1
 and Momentary(t) = norm(Recent7d(t) / SeasonalAvg(t))
+
+> [!NOTE]
+> The four components were chosen based on intuition, wisdom [^semi]. Specifically, Seasonal and Momentary were chosen first as the conceptual problem statement. Later on, we brainstormed in our team to add Sentiment and Weather.
+
+[^semi]: one can say ours is a semi-structured decision-support problem.
+
+> [!NOTE]
+> The weights `w1`, `w2`, `w3`, and `w4` were chosen based on intution, they were picked to emulate how the real world at the current time works as similar / analogous as possible, the numbers are manually adjusted.
+
+As part of our decision flow, users can feed back weight values as change suggestions. For future work, we can act on these recommendations: if possible, we may use this feedback combine with other data to perform machine learning to adjust numbers.
 
 ## System architecture
 
@@ -132,7 +142,7 @@ For each layer, we derive appropriate subsystems by defining specific technologi
 
 Phase 1: 9/2026 - 20/11/2026: Formulation of problem & solution
 
-Phase 2: 20/11/2026 - 30/12/2026: Implementation
+Phase 2: 20/11/2026 - 20/12/2026: Implementation
 
 ## What we've done so far
 
