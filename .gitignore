@@ -36,6 +36,7 @@ docs/
 !docs/
 !docs/**/*.typ
 !docs/report.pdf
+!docs/reference.bib
 !docs/images/
 !docs/images/**
 
