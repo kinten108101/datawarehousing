@@ -570,7 +570,7 @@ Data warehousing and decision support can improve the speed and transparency of 
 
 #bibliography("references.bib", title: [References], style: "ieee")
 
-#set heading(numbering: (..nums) => "Appendix " + nums.pos().map(str).join(".") + ".")
+#set heading(numbering: (..nums) => "A" + nums.pos().map(str).join(".") + ".")
 #counter(heading).update(0)
 #include credit
 #include schema
