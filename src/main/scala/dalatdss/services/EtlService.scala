@@ -1,6 +1,7 @@
 package dalatdss.services
 
 import dalatdss.db.Database
+import dalatdss.util.DemoLog
 
 import java.sql.Date as SqlDate
 import java.time.LocalDate
@@ -193,13 +194,19 @@ object EtlService:
     startDate: LocalDate = LocalDate.of(2026, 10, 1),
     endDate: LocalDate = LocalDate.now()
   ): ujson.Obj =
+    val etlStart = System.nanoTime()
+    DemoLog.branch("ETL 1/5", s"Ensuring ${DemoLog.dim("raw/dw")} schemas & reference dimensions")
     Database.initDatabase(seed = true)
 
     if !hasKaggleRawRows() then
+      DemoLog.branch("ETL 2/5", s"${DemoLog.dim("raw.kaggle_hotels_users_ratings")} empty ${DemoLog.dim("→")} triggering Kaggle download")
       KaggleIngestService.ingestDataset(None, forceRefresh = false, truncateBeforeLoad = true)
+    else DemoLog.branch("ETL 2/5", s"Verified cached rows in ${DemoLog.dim("raw.kaggle_hotels_users_ratings")}")
 
+    DemoLog.branch("ETL 3/5", s"Syncing Open-Meteo window ${DemoLog.white(s"$startDate → $endDate")}")
     WeatherSyncService.syncOpenMeteo(startDate, endDate)
 
+    DemoLog.branch("ETL 4/5", s"Filtering Da Lat reviews & scoring ${DemoLog.dim("dw.dim_theme")} keywords")
     val reviews = loadDaLatReviews()
     if reviews.isEmpty then
       throw new IllegalStateException("No Da Lat rows found in raw.kaggle_hotels_users_ratings.")
@@ -208,6 +215,12 @@ object EtlService:
     val weatherDays = loadWeatherHistory(startDate, endDate)
     if weatherDays.isEmpty then
       throw new IllegalStateException("No daily weather rows available in raw.open_meteo_daily.")
+
+    DemoLog.subBranch(
+      s"Funnel: ${DemoLog.white(DemoLog.fmtInt(reviews.size))} Da Lat reviews ${DemoLog.dim("×")} " +
+        s"${DemoLog.white(themes.size.toString)} themes ${DemoLog.dim("×")} " +
+        s"${DemoLog.white(weatherDays.size.toString)} days"
+    )
 
     val segMap = loadKeyMap("SELECT segment_code, segment_key FROM dw.dim_segment")
     val weatherMap = loadKeyMap("SELECT weather_code, weather_key FROM dw.dim_weather")
@@ -246,6 +259,16 @@ object EtlService:
       val baseSentiment = clamp01(0.65 * ((avgRating - 4.0) / 6.0) + 0.35 * posRatio + 0.25)
       (th, mentionCount, round4(posRatio), round2(avgRating), baseSentiment, mentionShare)
     }
+
+    themeStats.zipWithIndex.foreach { case ((th, cnt, posRatio, avgR, baseSent, _), idx) =>
+      val line =
+        f"${DemoLog.slate(f"${th.themeCode}%-16s")} sent=${DemoLog.white(f"$baseSent%.3f")} " +
+          f"${DemoLog.dim("·")} m=${DemoLog.white(f"$cnt%4d")} ${DemoLog.dim("·")} avg=${DemoLog.white(f"$avgR%.2f")} ${DemoLog.dim("·")} pos=${DemoLog.white(f"${posRatio * 100}%.1f%%")}"
+      if idx == themeStats.size - 1 then DemoLog.subLeaf(line) else DemoLog.subBranch(line)
+    }
+
+    val totalFactRows = weatherDays.size * themeStats.size
+    DemoLog.branch("ETL 5/5", s"Upserting ${DemoLog.white(DemoLog.fmtInt(totalFactRows))} rows ${DemoLog.dim("→ dw.fact_theme_signal")}")
 
     val insertSql =
       """INSERT INTO dw.fact_theme_signal (
@@ -326,7 +349,13 @@ object EtlService:
             ps.setString(16, "kaggle+open_meteo")
             ps.addBatch()
             upserted += 1
-        ps.executeBatch()
+          DemoLog.progress("Building ETL fact batch", (dayIdx + 1).toLong, weatherDays.size.toLong, s"$upserted/$totalFactRows rows")
+        DemoLog.finishProgress()
+        val (_, execMs) = DemoLog.withSpinner(s"Executing batch upsert of ${DemoLog.fmtInt(upserted)} rows into TiDB...") {
+          ps.executeBatch()
+        }
+        val rowsPerSec = if execMs > 0 then math.round(upserted * 1000.0 / execMs) else upserted.toLong
+        DemoLog.subLeaf(s"${DemoLog.green("✓")} Batch committed in ${DemoLog.white(DemoLog.fmtMs(execMs))} ${DemoLog.dim(s"(${DemoLog.fmtInt(rowsPerSec)} rows/s)")}")
       }
     }
 
@@ -339,6 +368,15 @@ object EtlService:
         "sentiment_score" -> round4(baseSent)
       )
     })
+
+    val etlMs = (System.nanoTime() - etlStart) / 1_000_000L
+    DemoLog.branch(
+      "DONE",
+      s"ETL finished in ${DemoLog.white(DemoLog.fmtMs(etlMs))} ${DemoLog.dim("·")} " +
+        s"${DemoLog.white(DemoLog.fmtInt(reviews.size))} reviews ${DemoLog.dim("×")} " +
+        s"${DemoLog.white(weatherDays.size.toString)} days ${DemoLog.dim("→")} " +
+        s"${DemoLog.green(DemoLog.fmtInt(upserted))} fact rows"
+    )
 
     ujson.Obj(
       "status" -> "completed",

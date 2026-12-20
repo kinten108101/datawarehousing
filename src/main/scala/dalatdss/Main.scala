@@ -4,6 +4,7 @@ import cask.model.Response
 import dalatdss.config.AppConfig
 import dalatdss.db.Database
 import dalatdss.services.{DssService, EtlService, KaggleIngestService, WeatherSyncService}
+import dalatdss.util.DemoLog
 
 import java.time.LocalDate
 
@@ -152,21 +153,45 @@ object Main extends cask.MainRoutes:
   override def defaultHandler: io.undertow.server.HttpHandler =
     val next = super.defaultHandler
     (exchange: io.undertow.server.HttpServerExchange) =>
+      val startNanos = System.nanoTime()
+      val method = exchange.getRequestMethod.toString
+      val path = exchange.getRequestPath
+      val qs = Option(exchange.getQueryString).filter(_.nonEmpty).map(q => s"?$q").getOrElse("")
+      val ua = Option(exchange.getRequestHeaders.getFirst("User-Agent")).getOrElse("").toLowerCase
+      val source =
+        if ua.contains("powershell") || ua.contains("curl") || ua.contains("httpie") || ua.contains("wget") then "CLI"
+        else if path == "/api/dss/ui-bootstrap" || ua.contains("qt") || ua.contains("qml") || ua.contains("pyside") || ua.contains("mozilla") then "UI"
+        else "API"
+
       if exchange.getRequestMethod.equalToString("OPTIONS") then
         exchange.setStatusCode(204)
         corsHeaders.foreach { case (k, v) =>
           exchange.getResponseHeaders.put(io.undertow.util.HttpString(k), v)
         }
+        val elapsedMs = (System.nanoTime() - startNanos) / 1_000_000L
+        DemoLog.requestPreflight(method, s"$path$qs", 204, elapsedMs)
         exchange.endExchange()
-      else next.handleRequest(exchange)
+      else
+        val reqId = DemoLog.nextRequestId()
+        DemoLog.requestStart(reqId, source, method, s"$path$qs")
+        exchange.addExchangeCompleteListener((ex, cb) =>
+          val elapsedMs = (System.nanoTime() - startNanos) / 1_000_000L
+          DemoLog.requestEnd(reqId, ex.getStatusCode, elapsedMs)
+          cb.proceed()
+        )
+        DemoLog.withRequestContext(reqId) {
+          next.handleRequest(exchange)
+        }
 
   override def main(args: Array[String]): Unit =
+    DemoLog.configureUtf8Stdout()
     val latch = new java.util.concurrent.CountDownLatch(1)
     Runtime.getRuntime.addShutdownHook(new Thread(() => {
+      DemoLog.shutdown("Closing TiDB / PostgreSQL connection pool...")
       try Database.close()
       finally latch.countDown()
     }))
-    println(s"[dalat-dss] Starting Scala 3 backend on http://$host:$port -> TiDB/PG ${cfg.dbHost}:${cfg.dbPort}/${cfg.dbName}")
+    DemoLog.printStartupReport(cfg)
     super.main(args)
     latch.await()
 

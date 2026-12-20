@@ -9,6 +9,7 @@ lazy val root = project
     version := "0.1.0-SNAPSHOT",
     scalaVersion := scala3Version,
     Compile / run / fork := true,
+    Compile / run / outputStrategy := Some(StdoutOutput),
     libraryDependencies ++= Seq(
       "org.scalameta" %% "munit" % "1.3.6" % Test,
       ("org.apache.spark" %% "spark-core" % spark_4).cross(CrossVersion.for3Use2_13),
