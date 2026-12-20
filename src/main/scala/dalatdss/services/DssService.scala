@@ -2,6 +2,7 @@ package dalatdss.services
 
 import dalatdss.config.AppConfig
 import dalatdss.db.Database
+import dalatdss.util.DemoLog
 
 import java.sql.{Date as SqlDate, PreparedStatement, ResultSet, ResultSetMetaData}
 import java.time.LocalDate
@@ -242,6 +243,15 @@ object DssService:
       "SELECT COUNT(*) AS cnt FROM raw.kaggle_hotels_users_ratings"
     ).arr.headOption.map(_("cnt").num.toLong).getOrElse(0L)
 
+    DemoLog.branch(
+      "LOAD",
+      s"UI bootstrap ${DemoLog.dim("← TiDB:")} ${DemoLog.white(s"${weeksArr.arr.size} wks")} ${DemoLog.dim("·")} " +
+        s"${DemoLog.white(s"${themesArr.arr.size} themes")} ${DemoLog.dim("·")} " +
+        s"${DemoLog.white(s"${eventsArr.arr.size} events")} ${DemoLog.dim("·")} " +
+        s"${DemoLog.green(DemoLog.fmtInt(dalatReviewCnt))} Da Lat / ${DemoLog.white(DemoLog.fmtInt(totalKaggleCnt))} raw"
+    )
+    DemoLog.subLeaf(s"Fact coverage: ${DemoLog.white(DemoLog.fmtInt(realFactCount))} rows ${DemoLog.dim("(source=kaggle+open_meteo)")}")
+
     ujson.Obj(
       "weeks" -> weeksArr,
       "themes" -> themesArr,
@@ -257,8 +267,12 @@ object DssService:
 
   def health(): ujson.Obj =
     val cfg = AppConfig.load
+    val t0 = System.nanoTime()
     val rows = queryJson("SELECT version() AS ver, current_database() AS db")
+    val rttMs = (System.nanoTime() - t0) / 1_000_000L
     val first = rows.arr.headOption.map(_.obj)
+    val dbName = first.flatMap(_.get("db")).map(_.str).getOrElse("?")
+    DemoLog.branch("DB PING", s"${DemoLog.green("CONNECTED")} ${DemoLog.dim("·")} ${DemoLog.white(DemoLog.fmtMs(rttMs))} ${DemoLog.dim("·")} ${DemoLog.dim(DemoLog.maskHost(cfg.dbHost))}/$dbName")
     ujson.Obj(
       "status" -> "ok",
       "database_connected" -> true,
@@ -416,6 +430,30 @@ object DssService:
     }.sortBy(r => -r("simulated_score").num)
 
     val backup = adjusted.find(r => !r("is_outdoor").bool).orElse(adjusted.lastOption)
+    val activeFlags = Seq(
+      if simRain then Some("RAIN") else None,
+      if simCold then Some("COLD") else None,
+      if simHoliday then Some("HOLIDAY") else None,
+      if simMomentary then Some("VIRAL") else None
+    ).flatten
+    val flagText =
+      if activeFlags.isEmpty then DemoLog.dim("BASELINE")
+      else activeFlags.map(DemoLog.yellow).mkString(DemoLog.dim(" + "))
+    DemoLog.branch(
+      "WHAT-IF",
+      f"seg=${DemoLog.white(segmentCode)} ${DemoLog.dim("·")} flags=[$flagText] ${DemoLog.dim("·")} w=(${w1}%.2f,${w2}%.2f,${w3}%.2f,${w4}%.2f)"
+    )
+    adjusted.take(3).zipWithIndex.foreach { case (r, idx) =>
+      val score = r("simulated_score").num
+      val base = r("base_simulated_score").num
+      val delta = score - base
+      val tag = if r("is_outdoor").bool then DemoLog.dim("outdoor") else DemoLog.green("indoor ")
+      val line = f"#${idx + 1} ${DemoLog.slate(f"${r("theme_code").str}%-16s")} score=${DemoLog.white(f"$score%.4f")} (${DemoLog.deltaStr(delta)}) $tag"
+      DemoLog.subBranch(line)
+    }
+    backup.foreach { b =>
+      DemoLog.subLeaf(s"Backup (indoor): ${DemoLog.green(b("theme_code").str)} ${DemoLog.dim(f"score=${b("simulated_score").num}%.4f")}")
+    }
 
     ujson.Obj(
       "weights" -> ujson.Obj("w1" -> w1, "w2" -> w2, "w3" -> w3, "w4" -> w4),
@@ -484,6 +522,11 @@ object DssService:
         ps.setString(8, obj.get("rain_sensitivity").map(rainSensitivityLabel).getOrElse("medium"))
     )
     val created = rows.arr.head.obj
+    val code = created("theme_code").str
+    val kw = created("primary_keywords").str
+    val envLabel = if created("is_outdoor").bool then "outdoor" else "indoor"
+    DemoLog.branch("THEME", s"Inserted ${DemoLog.white(code)} ($envLabel, kw='$kw') ${DemoLog.dim("→ dw.dim_theme")}")
+    DemoLog.subBranch("Re-running ETL to score new theme across Kaggle Da Lat reviews...")
     EtlService.runFullEtl()
     created
 
@@ -495,7 +538,12 @@ object DssService:
         |RETURNING theme_code, theme_name, is_active""".stripMargin,
       ps => ps.setString(1, themeCode)
     )
-    rows.arr.headOption.map(_.obj)
+    val updated: Option[ujson.Obj] = rows.arr.headOption.map(_.obj)
+    updated.foreach { u =>
+      val state = if u("is_active").bool then DemoLog.green("ACTIVE") else DemoLog.yellow("PAUSED")
+      DemoLog.branch("THEME", s"Toggled ${DemoLog.white(themeCode)} ${DemoLog.dim("→")} $state ${DemoLog.dim("(dw.dim_theme)")}")
+    }
+    updated
 
   def createEvent(body: ujson.Value): ujson.Obj =
     val obj = body.obj
@@ -517,7 +565,9 @@ object DssService:
         ps.setDouble(5, obj.get("boost").map(_.num).getOrElse(0.15))
         ps.setString(6, obj("theme_code").str)
     )
-    rows.arr.head.obj
+    val saved = rows.arr.head.obj
+    DemoLog.branch("EVENT", s"Upserted ${DemoLog.white(saved("event_code").str)} (boost=+${saved("boost").num}, theme=${saved("theme_code").str}) ${DemoLog.dim("→ dw.dss_events")}")
+    saved
 
   def toggleEvent(eventCode: String): Option[ujson.Obj] =
     val rows = queryJson(
@@ -527,7 +577,12 @@ object DssService:
         |RETURNING event_code, event_name, is_enabled""".stripMargin,
       ps => ps.setString(1, eventCode)
     )
-    rows.arr.headOption.map(_.obj)
+    val updated: Option[ujson.Obj] = rows.arr.headOption.map(_.obj)
+    updated.foreach { u =>
+      val state = if u("is_enabled").bool then DemoLog.green("ENABLED") else DemoLog.yellow("DISABLED")
+      DemoLog.branch("EVENT", s"Toggled ${DemoLog.white(eventCode)} ${DemoLog.dim("→")} $state ${DemoLog.dim("(dw.dss_events)")}")
+    }
+    updated
 
   def updateWeights(body: ujson.Value): ujson.Obj =
     val obj = body.obj
@@ -555,6 +610,8 @@ object DssService:
         ps.setDouble(4, w3)
         ps.setDouble(5, w4)
     )
+    DemoLog.branch("WEIGHTS", s"Updated profile ${DemoLog.white(profile)} ${DemoLog.dim("→ dw.dss_model_weights")}")
+    DemoLog.subLeaf(f"S=${w1}%.2f · M=${w2}%.2f · Sent=${w3}%.2f · W=${w4}%.2f")
     rows.arr.head.obj
 
   def recordFeedback(body: ujson.Value): ujson.Obj =
@@ -607,6 +664,9 @@ object DssService:
         ps.executeUpdate()
       }
 
+      DemoLog.branch("FEEDBACK", s"Saved [${DemoLog.white(chosen)}] ${DemoLog.dim("→ dw.dss_feedback_log")}")
+      val boostNote = if autoBoost then s" ${DemoLog.green("(auto-boost w2 +0.02)")}" else ""
+      DemoLog.subLeaf(f"Updated balanced: S=$w1%.4f · M=$w2%.4f · Sent=$w3%.4f · W=$w4%.4f$boostNote")
       ujson.Obj(
         "feedback" -> logRow,
         "updated_balanced_weights" -> ujson.Obj("w1" -> w1, "w2" -> w2, "w3" -> w3, "w4" -> w4)

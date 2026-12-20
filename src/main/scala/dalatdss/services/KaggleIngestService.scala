@@ -2,6 +2,7 @@ package dalatdss.services
 
 import dalatdss.config.AppConfig
 import dalatdss.db.Database
+import dalatdss.util.DemoLog
 import org.apache.commons.csv.{CSVFormat, CSVParser}
 import org.postgresql.PGConnection
 
@@ -112,6 +113,9 @@ object KaggleIngestService:
         Some(s"Basic $creds")
       else None
 
+    val authMode = if authHeaderOpt.isDefined then "authenticated" else "public"
+    DemoLog.branch("KAGGLE", s"Requesting ${DemoLog.white(datasetSlug)} ${DemoLog.dim(s"($authMode mode)")}")
+
     val uri = URI.create(s"https://www.kaggle.com/api/v1/datasets/download/${parts(0)}/${parts(1)}")
     val reqBuilder = HttpRequest
       .newBuilder(uri)
@@ -125,21 +129,31 @@ object KaggleIngestService:
     val downloadPath = targetDir.resolve("dataset.download")
 
     // Follow 30x redirect manually WITHOUT Authorization header so GCS signed URLs succeed
-    val firstResp = authHttpClient.send(req, HttpResponse.BodyHandlers.ofFile(downloadPath))
+    val (firstResp, authMs) = DemoLog.withSpinner(s"Calling Kaggle API for $datasetSlug...") {
+      authHttpClient.send(req, HttpResponse.BodyHandlers.ofFile(downloadPath))
+    }
     val finalStatus =
       if Set(301, 302, 303, 307, 308).contains(firstResp.statusCode()) then
         val location = firstResp
           .headers()
           .firstValue("Location")
           .orElseThrow(() => new RuntimeException("Kaggle redirect missing Location header."))
+        DemoLog.subBranch(s"HTTP ${firstResp.statusCode()} redirect (${DemoLog.fmtMs(authMs)}) ${DemoLog.dim("→ signed storage URL (auth stripped)")}")
         Files.deleteIfExists(downloadPath)
         val signedReq = HttpRequest
           .newBuilder(URI.create(location))
           .timeout(Duration.ofMinutes(5))
           .GET()
           .build()
-        downloadHttpClient.send(signedReq, HttpResponse.BodyHandlers.ofFile(downloadPath)).statusCode()
-      else firstResp.statusCode()
+        val (dlResp, dlMs) = DemoLog.withSpinner("Downloading dataset archive from signed URL...") {
+          downloadHttpClient.send(signedReq, HttpResponse.BodyHandlers.ofFile(downloadPath))
+        }
+        val sizeBytes = if Files.exists(downloadPath) then Files.size(downloadPath) else 0L
+        DemoLog.subBranch(s"Downloaded ${DemoLog.white(DemoLog.fmtBytes(sizeBytes))} in ${DemoLog.white(DemoLog.fmtMs(dlMs))}")
+        dlResp.statusCode()
+      else
+        DemoLog.subBranch(s"HTTP ${firstResp.statusCode()} in ${DemoLog.fmtMs(authMs)}")
+        firstResp.statusCode()
 
     if finalStatus == 401 || finalStatus == 403 then
       Files.deleteIfExists(downloadPath)
@@ -155,6 +169,7 @@ object KaggleIngestService:
     val isZip = bytesRead >= 2 && headerBytes(0) == 'P'.toByte && headerBytes(1) == 'K'.toByte
 
     if isZip then
+      var extractedCount = 0
       Using.resource(new ZipInputStream(new FileInputStream(downloadPath.toFile))) { zis =>
         var entry = zis.getNextEntry
         while entry != null do
@@ -165,13 +180,16 @@ object KaggleIngestService:
           else
             Files.createDirectories(outPath.getParent)
             Files.copy(zis, outPath, StandardCopyOption.REPLACE_EXISTING)
+            extractedCount += 1
           zis.closeEntry()
           entry = zis.getNextEntry
       }
       Files.deleteIfExists(downloadPath)
+      DemoLog.subLeaf(s"Extracted ${DemoLog.white(extractedCount.toString)} file(s) ${DemoLog.dim("→")} ${DemoLog.dim(targetDir.toString)}")
     else
       val csvOut = targetDir.resolve(s"${sanitizeIdentifier(parts(1))}.csv")
       Files.move(downloadPath, csvOut, StandardCopyOption.REPLACE_EXISTING)
+      DemoLog.subLeaf(s"Saved CSV ${DemoLog.dim("→")} ${DemoLog.dim(csvOut.toString)}")
 
     targetDir
 
@@ -206,6 +224,9 @@ object KaggleIngestService:
       "_ingested_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP").mkString(", ")
     val colListSql = cols.map(quoteIdent).mkString(", ")
 
+    val fileSize = Files.size(csvPath)
+    val copyStart = System.nanoTime()
+    DemoLog.branch("KAGGLE", s"COPY ${DemoLog.white(rawFileName)} (${DemoLog.fmtBytes(fileSize)}, ${cols.size} cols) ${DemoLog.dim("→")} ${DemoLog.green(qualified)}")
     val rowCount = Database.withTransaction { conn =>
       Using.resource(conn.createStatement()) { stmt =>
         stmt.execute(s"CREATE TABLE IF NOT EXISTS raw.${quoteIdent(tableName)} ($colDefsSql)")
@@ -216,11 +237,17 @@ object KaggleIngestService:
       val copySql =
         s"COPY raw.${quoteIdent(tableName)} ($colListSql) FROM STDIN WITH (FORMAT CSV, HEADER TRUE)"
       val copyMgr = conn.unwrap(classOf[PGConnection]).getCopyAPI
-      Using.resource(
-        new BufferedReader(new InputStreamReader(Files.newInputStream(csvPath), StandardCharsets.UTF_8))
-      ) { reader =>
-        copyMgr.copyIn(copySql, reader)
-      }
+      try
+        Using.resource(
+          DemoLog.countingReader(
+            new BufferedReader(new InputStreamReader(Files.newInputStream(csvPath), StandardCharsets.UTF_8)),
+            fileSize,
+            s"JDBC COPY $qualified"
+          )
+        ) { reader =>
+          copyMgr.copyIn(copySql, reader)
+        }
+      finally DemoLog.finishProgress()
 
       Using.resource(conn.createStatement()) { stmt =>
         Using.resource(stmt.executeQuery(s"SELECT COUNT(*) FROM raw.${quoteIdent(tableName)}")) { rs =>
@@ -229,7 +256,9 @@ object KaggleIngestService:
       }
     }
 
+    val copyMs = (System.nanoTime() - copyStart) / 1_000_000L
     recordAudit(datasetSlug, rawFileName, qualified, rowCount, "success", "Loaded via JDBC COPY")
+    DemoLog.subLeaf(s"${DemoLog.green("✓")} Loaded ${DemoLog.white(DemoLog.fmtInt(rowCount))} rows in ${DemoLog.white(DemoLog.fmtMs(copyMs))} ${DemoLog.dim("· logged to raw.ingest_audit")}")
     ujson.Obj(
       "file_name" -> rawFileName,
       "target_table" -> qualified,
@@ -248,6 +277,7 @@ object KaggleIngestService:
       throw new IllegalArgumentException("Invalid dataset_slug. Expected 'owner/dataset-name'.")
 
     if !forceRefresh && alreadyIngested(slug) then
+      DemoLog.branch("SKIP", s"Dataset ${DemoLog.white(slug)} already in ${DemoLog.dim("raw.ingest_audit")} (pass force_refresh=true to re-ingest)")
       return ujson.Obj("dataset_slug" -> slug, "skipped" -> true, "files" -> ujson.Arr())
 
     val targetDir = downloadAndUnzip(slug, cfg)

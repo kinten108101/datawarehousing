@@ -1,6 +1,7 @@
 package dalatdss.services
 
 import dalatdss.db.Database
+import dalatdss.util.DemoLog
 
 import java.net.URI
 import java.net.http.{HttpClient, HttpRequest, HttpResponse}
@@ -88,7 +89,9 @@ object WeatherSyncService:
         "&daily=temperature_2m_mean,precipitation_sum&timezone=Asia%2FHo_Chi_Minh"
     )
     val req = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(20)).GET().build()
-    val resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString())
+    val (resp, apiMs) = DemoLog.withSpinner(s"Fetching Open-Meteo Da Lat weather ($startDate → $effectiveEnd)...") {
+      httpClient.send(req, HttpResponse.BodyHandlers.ofString())
+    }
     if resp.statusCode() >= 400 then
       throw new RuntimeException(s"Open-Meteo API returned HTTP ${resp.statusCode()}: ${resp.body()}")
 
@@ -109,6 +112,14 @@ object WeatherSyncService:
       (obsDate, tC, pMm, classifyWeatherCode(tC, pMm))
     }
 
+    val minT = if rows.nonEmpty then rows.map(_._2).min else 0.0
+    val maxT = if rows.nonEmpty then rows.map(_._2).max else 0.0
+    val avgT = if rows.nonEmpty then rows.map(_._2).sum / rows.size else 0.0
+    val rainyDays = rows.count(_._3 >= 2.0)
+    DemoLog.branch("WEATHER", s"Open-Meteo fetched ${DemoLog.white(s"${rows.size} days")} ($startDate → $effectiveEnd) in ${DemoLog.fmtMs(apiMs)}")
+    DemoLog.subBranch(f"Temp ${minT}%.1f–${maxT}%.1f°C (avg ${avgT}%.1f°C) · rainy days (≥2mm): $rainyDays/${rows.size}")
+
+    val dbStart = System.nanoTime()
     Database.withTransaction { conn =>
       Using.resource(conn.createStatement()) { stmt =>
         stmt.execute(
@@ -143,6 +154,8 @@ object WeatherSyncService:
     }
 
     upsertDimDates(rows.map(_._1))
+    val dbMs = (System.nanoTime() - dbStart) / 1_000_000L
+    DemoLog.subLeaf(s"${DemoLog.green("✓")} Upserted ${DemoLog.white(rows.size.toString)} rows → ${DemoLog.dim("raw.open_meteo_daily & dw.dim_date")} (${DemoLog.fmtMs(dbMs)})")
     ujson.Obj(
       "rows_synced" -> rows.size,
       "start_date" -> startDate.toString,
