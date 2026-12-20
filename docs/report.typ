@@ -559,11 +559,9 @@ This project addresses the need for structured, data-supported tourism campaign 
  - Implemented the Scala 3 REST backend, PostgreSQL/TiDB warehouse schema, HikariCP database pool, Kaggle raw ingestion, Open-Meteo synchronization, and database-backed what-if operations.
 
 == Contributions
-Business contribution: Provides a repeatable method for theme and segment decisions.
-
-Technical contribution: Demonstrates separation of sources, processing, storage, and decision support.
-
-Practical contribution: Offers a user-facing interface for comparing campaign scenarios.
+ - Business contribution: Provides a repeatable method for theme and segment decisions.
+ - Technical contribution: Demonstrates separation of sources, processing, storage, and decision support.
+ - Practical contribution: Offers a user-facing interface for comparing campaign scenarios.
 
 == Limitations and Future Development
 The project completes the core frontend, backend, warehouse, ingestion, and recommendation functions. Opportunities for further development include validating the momentary-trend formulation against longer and more diverse historical datasets, integrating a verified sentiment source or method, and calibrating weather sensitivity rules with observed tourist behavior and campaign outcomes.

@@ -1,7 +1,7 @@
 = System Architecture Diagrams
 
 #figure(
-  image("images/arch_4layer_2level_dalat_dss-Classical Two-Level ETL DW Architecture.png", width: 100%),
+  image("images/Physical DW Schema.png", width: 100%),
   caption: [Four-layer architecture and source-to-front-end data flow.]
 )
 

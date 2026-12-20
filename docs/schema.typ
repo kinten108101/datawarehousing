@@ -1,7 +1,7 @@
 = Detailed Database Schema
 
 #figure(
-  image("images/Physical DW Schema.png", width: 100%),
+  image("images/Physical DW Schema.drawio.svg", width: 100%),
   caption: [Physical star schema proposal, including keys, data types, and analytical measures; it is a design artifact, not a deployed database.]
 )
 
