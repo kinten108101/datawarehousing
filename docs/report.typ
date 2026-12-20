@@ -362,6 +362,12 @@ $ S(t) = w_1 S_"seasonal" + w_2 S_"momentary" + w_3 S_"sentiment" + w_4 S_"weath
 
 where $w_1+w_2+w_3+w_4=1$. The default balanced preset assigns 0.25 to seasonal, 0.30 to momentary, 0.25 to sentiment, and 0.20 to weather. The viral preset assigns 0.15, 0.45, 0.25, and 0.15 respectively, while the safe preset assigns 0.30, 0.15, 0.20, and 0.35. These four values are shown in their order $(w_1, w_2, w_3, w_4)$ to avoid ambiguity.
 
+The four components were chosen based on empirical experience. Specifically, the seasonal and momentary components were formulated first in a conceptual problem statement, then later on in development our team brainstormed to add more components which are the sentimental and weather-fitting components. In futurework, the score equation can be substantiated with possible prior arts.
+
+For these components, the weights $w_1$, $w_2$, $w_3$, and $w_4$ were chosen also based on empirical experience; they were picked with the intention to best emulate "how the real world works" at the time, as similar as possible. We manually adjust the values and inspect how the scoring trends play out.
+
+As part of our decision flow, users can feed back weight values as change suggestions. For future work, we can act on these recommendations: if possible, we may use this feedback, combined with other data, to perform machine learning to adjust these weight values.
+
 === Recommendation Strategy
 Themes are filtered by activity and segment, evaluated at the selected cursor date, sorted by composite score, and reduced to a top-three display. The backup recommendation is the first ranked indoor theme; if none exists, the lowest-ranked theme is returned.
 
