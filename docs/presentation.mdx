@@ -99,10 +99,12 @@ where w1 + w2 + w3 + w4 = 1 and 0 \<= w1,w2,w3,w4 \<= 1
 and Momentary(t) = norm(Recent7d(t) / SeasonalAvg(t))
 
 > [!NOTE]
-> The four components were chosen based on intuition, wisdom. Specifically, Seasonal and Momentary were chosen first as the conceptual problem statement. Later on, we brainstorm in our team to add Sentiment and Weather.
+> The four components were chosen based on intuition, wisdom [^semi]. Specifically, Seasonal and Momentary were chosen first as the conceptual problem statement. Later on, we brainstormed in our team to add Sentiment and Weather.
+
+[^semi]: one can say ours is a semi-structured decision-support problem.
 
 > [!NOTE]
-> The weights `w1`, `w2`, `w3`, and `w4` were picked to emulate how the real world at the current time works as similar / analogous as possible, the numbers are manually adjusted. Future work: adjust numbers
+> The weights `w1`, `w2`, `w3`, and `w4` were chosen based on intution, they were picked to emulate how the real world at the current time works as similar / analogous as possible, the numbers are manually adjusted. Future work: adjust numbers using machine learning.
 
 ## System architecture
 
