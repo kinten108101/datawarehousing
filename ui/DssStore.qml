@@ -4,6 +4,15 @@ import QtQuick
 QtObject {
     id: root
 
+    property string apiBaseUrl: "http://localhost:8000"
+    property bool isLoading: false
+    property bool backendConnected: false
+    property string connectionError: ""
+    property int dalatReviewCount: 0
+    property int totalKaggleRows: 0
+    property int factRowCount: 0
+    property string lastWhatIfSync: ""
+
     property string lang: "vi"
     property string activeView: "ad_analysis"
     property string selectedSegment: "all" // "all" | "teenagers" | "adults" | "families"
@@ -26,140 +35,154 @@ QtObject {
     property string feedbackToast: ""
 
     property int totalWeeks: weeks.length
-    property int rangeStartIdx: 4
-    property int rangeEndIdx: 17
-    property int cursorIdx: 14
+    property int rangeStartIdx: 0
+    property int rangeEndIdx: 0
+    property int cursorIdx: 0
 
     property string expandedThemeKey: ""
     property int dataRevision: 0
 
-    readonly property var weeks: [
-        { code: "10.01", monthVi: "T10", monthEn: "Oct", tempC: 19.5, precipMm: 14.2 },
-        { code: "10.08", monthVi: "T10", monthEn: "Oct", tempC: 19.0, precipMm: 11.8 },
-        { code: "10.15", monthVi: "T10", monthEn: "Oct", tempC: 18.4, precipMm: 8.5  },
-        { code: "10.22", monthVi: "T10", monthEn: "Oct", tempC: 18.1, precipMm: 6.0  },
-        { code: "11.01", monthVi: "T11", monthEn: "Nov", tempC: 17.6, precipMm: 4.1  },
-        { code: "11.08", monthVi: "T11", monthEn: "Nov", tempC: 17.2, precipMm: 2.3  },
-        { code: "11.15", monthVi: "T11", monthEn: "Nov", tempC: 16.8, precipMm: 1.5  },
-        { code: "11.22", monthVi: "T11", monthEn: "Nov", tempC: 16.5, precipMm: 1.0  },
-        { code: "12.01", monthVi: "T12", monthEn: "Dec", tempC: 15.9, precipMm: 0.8  },
-        { code: "12.08", monthVi: "T12", monthEn: "Dec", tempC: 15.4, precipMm: 0.4  },
-        { code: "12.15", monthVi: "T12", monthEn: "Dec", tempC: 14.8, precipMm: 0.2  },
-        { code: "12.22", monthVi: "T12", monthEn: "Dec", tempC: 14.3, precipMm: 0.5  },
-        { code: "01.01", monthVi: "T1",  monthEn: "Jan", tempC: 14.5, precipMm: 0.3  },
-        { code: "01.08", monthVi: "T1",  monthEn: "Jan", tempC: 14.9, precipMm: 0.6  },
-        { code: "01.15", monthVi: "T1",  monthEn: "Jan", tempC: 15.2, precipMm: 0.2  },
-        { code: "01.22", monthVi: "T1",  monthEn: "Jan", tempC: 15.8, precipMm: 0.4  },
-        { code: "02.01", monthVi: "T2",  monthEn: "Feb", tempC: 16.4, precipMm: 0.5  },
-        { code: "02.08", monthVi: "T2",  monthEn: "Feb", tempC: 16.9, precipMm: 0.7  },
-        { code: "02.15", monthVi: "T2",  monthEn: "Feb", tempC: 17.5, precipMm: 1.1  },
-        { code: "02.22", monthVi: "T2",  monthEn: "Feb", tempC: 18.0, precipMm: 1.4  }
-    ]
+    // Loaded dynamically from TiDB Cloud via Scala backend (GET /api/dss/ui-bootstrap)
+    property var weeks: []
+    property var themes: []
+    property var events: []
 
-    property var themes: [
-        {
-            key: "cloud_glamping",
-            nameVi: "Săn mây & Glamping",
-            nameEn: "Cloud Glamping",
-            keywords: "săn mây đa phú, glamping, cắm trại thông",
-            segmentId: "teenagers",
-            segmentVi: "Giới trẻ",
-            segmentEn: "Teens",
-            isOutdoor: true,
-            rainSensitivity: 0.85,
-            mentionBase: 1420,
-            posRatioBase: 0.86,
-            active: true,
-            seasonal:  [0.42,0.45,0.50,0.55,0.62,0.66,0.70,0.72,0.76,0.80,0.84,0.88,0.85,0.82,0.86,0.83,0.78,0.75,0.70,0.66],
-            momentary: [0.35,0.38,0.44,0.49,0.56,0.61,0.68,0.74,0.72,0.78,0.85,0.92,0.88,0.80,0.89,0.84,0.76,0.70,0.62,0.55],
-            sentiment: [0.68,0.69,0.71,0.73,0.75,0.77,0.79,0.78,0.80,0.83,0.86,0.89,0.87,0.85,0.91,0.88,0.84,0.82,0.80,0.78],
-            weather:   [0.45,0.48,0.54,0.62,0.70,0.76,0.82,0.86,0.90,0.92,0.95,0.94,0.93,0.90,0.95,0.92,0.88,0.85,0.80,0.76]
-        },
-        {
-            key: "flower_checkin",
-            nameVi: "Mùa hoa & Check-in",
-            nameEn: "Seasonal Blooms",
-            keywords: "hoa dã quỳ, mai anh đào, đồi cỏ hồng",
-            segmentId: "families",
-            segmentVi: "Gia đình",
-            segmentEn: "Families",
-            isOutdoor: true,
-            rainSensitivity: 0.65,
-            mentionBase: 1850,
-            posRatioBase: 0.84,
-            active: true,
-            seasonal:  [0.58,0.64,0.72,0.79,0.85,0.88,0.84,0.78,0.72,0.68,0.66,0.70,0.78,0.84,0.88,0.86,0.80,0.74,0.66,0.58],
-            momentary: [0.52,0.60,0.74,0.82,0.89,0.91,0.80,0.70,0.60,0.55,0.58,0.66,0.77,0.86,0.90,0.84,0.75,0.64,0.54,0.46],
-            sentiment: [0.74,0.75,0.78,0.81,0.84,0.85,0.82,0.79,0.76,0.75,0.77,0.79,0.82,0.85,0.86,0.84,0.81,0.78,0.75,0.73],
-            weather:   [0.52,0.56,0.61,0.68,0.74,0.80,0.85,0.88,0.90,0.91,0.93,0.92,0.91,0.89,0.92,0.90,0.86,0.82,0.78,0.74]
-        },
-        {
-            key: "hilltop_cafe",
-            nameVi: "Cafe view đồi",
-            nameEn: "Hilltop Cafe",
-            keywords: "cafe rừng thông, tiệm bánh, săn hoàng hôn",
-            segmentId: "adults",
-            segmentVi: "Người lớn",
-            segmentEn: "Adults",
-            isOutdoor: false,
-            rainSensitivity: 0.25,
-            mentionBase: 1180,
-            posRatioBase: 0.89,
-            active: true,
-            seasonal:  [0.62,0.63,0.65,0.66,0.68,0.70,0.71,0.73,0.75,0.77,0.79,0.80,0.78,0.76,0.75,0.74,0.72,0.70,0.68,0.66],
-            momentary: [0.55,0.57,0.59,0.61,0.63,0.65,0.66,0.68,0.72,0.74,0.76,0.79,0.75,0.72,0.73,0.71,0.68,0.66,0.64,0.62],
-            sentiment: [0.78,0.79,0.79,0.80,0.81,0.81,0.82,0.82,0.83,0.84,0.84,0.85,0.84,0.83,0.84,0.83,0.82,0.81,0.80,0.80],
-            weather:   [0.74,0.75,0.76,0.78,0.80,0.82,0.84,0.85,0.86,0.87,0.88,0.87,0.86,0.85,0.86,0.85,0.83,0.82,0.80,0.78]
-        },
-        {
-            key: "night_hotpot",
-            nameVi: "Lẩu gà & Chợ đêm",
-            nameEn: "Hotpot & Market",
-            keywords: "lẩu gà lá é, chợ đêm, ẩm thực lạnh",
-            segmentId: "families",
-            segmentVi: "Gia đình",
-            segmentEn: "Families",
-            isOutdoor: false,
-            rainSensitivity: 0.12,
-            mentionBase: 1620,
-            posRatioBase: 0.81,
-            active: true,
-            seasonal:  [0.54,0.56,0.58,0.60,0.63,0.66,0.69,0.72,0.76,0.80,0.83,0.85,0.82,0.79,0.78,0.75,0.71,0.68,0.64,0.60],
-            momentary: [0.48,0.50,0.53,0.56,0.60,0.64,0.68,0.71,0.75,0.79,0.82,0.84,0.80,0.76,0.75,0.72,0.67,0.63,0.59,0.55],
-            sentiment: [0.72,0.73,0.74,0.74,0.75,0.76,0.77,0.78,0.79,0.80,0.81,0.82,0.80,0.79,0.78,0.77,0.76,0.75,0.74,0.73],
-            weather:   [0.70,0.72,0.73,0.75,0.78,0.80,0.82,0.84,0.88,0.90,0.92,0.93,0.91,0.89,0.88,0.86,0.83,0.80,0.77,0.74]
-        }
-    ]
+    Component.onCompleted: fetchBootstrap(true)
 
-    property var events: [
-        {
-            id: "ev_daquy",
-            nameVi: "Hoa Dã Quỳ & Cỏ Hồng",
-            nameEn: "Wild Sunflower Peak",
-            dateRange: "11.01 - 11.22",
-            boost: 0.18,
-            themeKey: "flower_checkin",
-            enabled: true
-        },
-        {
-            id: "ev_festival",
-            nameVi: "Festival Hoa & Noel",
-            nameEn: "Flower Fest & Xmas",
-            dateRange: "12.15 - 01.01",
-            boost: 0.22,
-            themeKey: "cloud_glamping",
-            enabled: true
-        },
-        {
-            id: "ev_cherry",
-            nameVi: "Mai Anh Đào",
-            nameEn: "Cherry Blossom",
-            dateRange: "01.08 - 02.01",
-            boost: 0.20,
-            themeKey: "flower_checkin",
-            enabled: true
+    function apiRequest(method, path, payload, onSuccess, onError) {
+        var xhr = new XMLHttpRequest();
+        xhr.open(method, apiBaseUrl + path, true);
+        xhr.setRequestHeader("Content-Type", "application/json; charset=utf-8");
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return;
+            if (xhr.status >= 200 && xhr.status < 300) {
+                try {
+                    var parsed = xhr.responseText ? JSON.parse(xhr.responseText) : ({});
+                    if (onSuccess) onSuccess(parsed);
+                } catch (e) {
+                    if (onError) onError("JSON parse error: " + e);
+                }
+            } else {
+                var errMsg = "HTTP " + xhr.status;
+                try {
+                    var errObj = JSON.parse(xhr.responseText);
+                    if (errObj && errObj.detail) errMsg = errObj.detail;
+                } catch (ignored) {}
+                if (onError) onError(errMsg);
+            }
+        };
+        xhr.send(payload !== null && payload !== undefined ? JSON.stringify(payload) : null);
+    }
+
+    function applyBootstrapPayload(data) {
+        var newWeeks = data.weeks || [];
+        var newThemes = data.themes || [];
+        var newEvents = data.events || [];
+
+        weeks = newWeeks;
+        themes = newThemes;
+        events = newEvents;
+
+        if (data.weights) {
+            w1Seasonal = Number(data.weights.w1_seasonal || 0.25);
+            w2Momentary = Number(data.weights.w2_momentary || 0.30);
+            w3Sentiment = Number(data.weights.w3_sentiment || 0.25);
+            w4Weather = Number(data.weights.w4_weather || 0.20);
         }
-    ]
+
+        if (data.meta) {
+            dalatReviewCount = Math.round(Number(data.meta.dalat_reviews || 0));
+            totalKaggleRows = Math.round(Number(data.meta.total_kaggle_rows || 0));
+            factRowCount = Math.round(Number(data.meta.fact_rows || 0));
+        }
+
+        if (newWeeks.length > 0) {
+            var defaultStart = Math.max(0, newWeeks.length - 8);
+            rangeStartIdx = defaultStart;
+            rangeEndIdx = newWeeks.length - 1;
+            cursorIdx = newWeeks.length - 1;
+        } else {
+            rangeStartIdx = 0;
+            rangeEndIdx = 0;
+            cursorIdx = 0;
+        }
+
+        backendConnected = true;
+        connectionError = "";
+        isLoading = false;
+        dataRevision += 1;
+    }
+
+    function fetchBootstrap(autoEtl) {
+        isLoading = true;
+        connectionError = "";
+        var query = autoEtl ? "?auto_etl=true" : "?auto_etl=false";
+        apiRequest(
+            "GET",
+            "/api/dss/ui-bootstrap" + query,
+            null,
+            function(data) {
+                applyBootstrapPayload(data);
+            },
+            function(err) {
+                isLoading = false;
+                backendConnected = false;
+                connectionError = err;
+                dataRevision += 1;
+            }
+        );
+    }
+
+    function runEtlAndReload() {
+        isLoading = true;
+        connectionError = "";
+        apiRequest(
+            "POST",
+            "/api/etl/run",
+            ({}),
+            function() {
+                fetchBootstrap(false);
+            },
+            function(err) {
+                isLoading = false;
+                backendConnected = false;
+                connectionError = err;
+                dataRevision += 1;
+            }
+        );
+    }
+
+    function syncWhatIfQuery() {
+        if (!backendConnected || weeks.length === 0) return;
+        var nw = normalizedWeights();
+        var sDate = (rangeStartIdx >= 0 && rangeStartIdx < weeks.length) ? weeks[rangeStartIdx].startDate : null;
+        var eDate = (rangeEndIdx >= 0 && rangeEndIdx < weeks.length) ? weeks[rangeEndIdx].endDate : null;
+        apiRequest(
+            "POST",
+            "/api/dss/what-if",
+            {
+                start_date: sDate,
+                end_date: eDate,
+                segment_code: selectedSegment,
+                w1_seasonal: nw.w1,
+                w2_momentary: nw.w2,
+                w3_sentiment: nw.w3,
+                w4_weather: nw.w4,
+                sim_force_rain: simForceRain,
+                sim_cold_snap: simColdSnap,
+                sim_holiday_peak: simHolidayPeak,
+                sim_momentary_boost: simMomentaryBoost
+            },
+            function(res) {
+                if (res && res.top_themes && res.top_themes.length > 0) {
+                    lastWhatIfSync = res.top_themes[0].theme_code + ":" + Math.round(res.top_themes[0].simulated_score * 100);
+                }
+            },
+            function(err) {
+                connectionError = err;
+            }
+        );
+    }
 
     // Minimal-text dictionary (1-3 words per label, no explanatory prose)
     readonly property var dict: ({
@@ -206,7 +229,7 @@ QtObject {
         "feedbackBtn":     { vi: "Lưu Feedback",       en: "Apply Feedback" },
         "closeBtn":        { vi: "Đóng",               en: "Close" },
         "copiedMsg":       { vi: "Đã copy",            en: "Copied" },
-        "savedMsg":        { vi: "Đã cập nhật",        en: "Updated" },
+        "savedMsg":        { vi: "Đã cập nhật TiDB",   en: "Saved to TiDB" },
 
         "addTheme":        { vi: "+ Chủ đề",           en: "+ Theme" },
         "themeName":       { vi: "Chủ đề",             en: "Theme" },
@@ -283,6 +306,24 @@ QtObject {
         };
     }
 
+    function syncWeightsToBackend() {
+        if (!backendConnected) return;
+        var nw = normalizedWeights();
+        apiRequest(
+            "PUT",
+            "/api/dss/weights",
+            {
+                profile_name: "balanced",
+                w1_seasonal: nw.w1,
+                w2_momentary: nw.w2,
+                w3_sentiment: nw.w3,
+                w4_weather: nw.w4
+            },
+            function() { syncWhatIfQuery(); },
+            function(err) { connectionError = err; }
+        );
+    }
+
     function normalizeWeightsInPlace() {
         var nw = normalizedWeights();
         w1Seasonal = Math.round(nw.w1 * 100) / 100;
@@ -290,6 +331,7 @@ QtObject {
         w3Sentiment = Math.round(nw.w3 * 100) / 100;
         w4Weather = Math.max(0, Math.round((1.0 - w1Seasonal - w2Momentary - w3Sentiment) * 100) / 100);
         dataRevision += 1;
+        syncWeightsToBackend();
     }
 
     function applyWeightPreset(preset) {
@@ -302,26 +344,35 @@ QtObject {
             w1Seasonal = 0.25; w2Momentary = 0.30; w3Sentiment = 0.25; w4Weather = 0.20;
         }
         dataRevision += 1;
+        syncWhatIfQuery();
     }
 
     function resetDefaultWeights() {
         applyWeightPreset("balanced");
+        syncWeightsToBackend();
     }
 
     function applyRangePreset(kind) {
+        if (totalWeeks === 0) return;
         if (kind === "4W") {
-            setRange(Math.max(0, cursorIdx - 2), Math.min(totalWeeks - 1, cursorIdx + 2));
+            setRange(Math.max(0, cursorIdx - 3), cursorIdx);
         } else if (kind === "8W") {
-            setRange(Math.max(0, cursorIdx - 4), Math.min(totalWeeks - 1, cursorIdx + 3));
+            setRange(Math.max(0, cursorIdx - 7), cursorIdx);
         } else if (kind === "Season") {
-            setRange(4, 17);
+            setRange(Math.min(2, Math.max(0, totalWeeks - 1)), totalWeeks - 1);
         } else {
             setRange(0, totalWeeks - 1);
         }
     }
 
     function componentAt(themeIdx, weekIdx) {
+        if (themeIdx < 0 || themeIdx >= themes.length || weeks.length === 0) {
+            return { seasonal: 0, momentary: 0, sentiment: 0, weather: 0, composite: 0 };
+        }
         var th = themes[themeIdx];
+        if (!th.seasonal || weekIdx < 0 || weekIdx >= th.seasonal.length) {
+            return { seasonal: 0, momentary: 0, sentiment: 0, weather: 0, composite: 0 };
+        }
         var seasonal = th.seasonal[weekIdx];
         var momentary = th.momentary[weekIdx];
         var sentiment = th.sentiment[weekIdx];
@@ -331,7 +382,7 @@ QtObject {
             var ev = events[e];
             if (ev.enabled && ev.themeKey === th.key) {
                 var parts = ev.dateRange.split(" - ");
-                if (parts.length === 2) {
+                if (parts.length === 2 && weekIdx < weeks.length) {
                     var code = weeks[weekIdx].code;
                     if (code >= parts[0] && code <= parts[1]) {
                         momentary = clamp01(momentary + ev.boost * 0.45);
@@ -374,17 +425,19 @@ QtObject {
     }
 
     function freshnessStatus(themeIdx, weekIdx) {
+        if (weeks.length === 0) return "peak";
         var prevIdx = Math.max(0, weekIdx - 1);
         var mNow = componentAt(themeIdx, weekIdx).momentary;
         var mPrev = componentAt(themeIdx, prevIdx).momentary;
         var diff = mNow - mPrev;
-        if (diff >= 0.025) return "rising";
-        if (diff <= -0.025) return "cooling";
+        if (diff >= 0.015) return "rising";
+        if (diff <= -0.015) return "cooling";
         return "peak";
     }
 
     function sparklineForTheme(themeIdx) {
         var arr = [];
+        if (weeks.length === 0) return arr;
         for (var wi = rangeStartIdx; wi <= rangeEndIdx; wi++) {
             arr.push(componentAt(themeIdx, wi).composite);
         }
@@ -393,6 +446,7 @@ QtObject {
 
     function rankedThemesAtCursor() {
         var list = [];
+        if (weeks.length === 0 || themes.length === 0) return list;
         for (var i = 0; i < themes.length; i++) {
             var th = themes[i];
             if (!th.active || !themeMatchesSegment(th)) continue;
@@ -402,8 +456,8 @@ QtObject {
             var sentPct = ((cNow.sentiment - cPrev.sentiment) / Math.max(0.01, cPrev.sentiment)) * 100.0;
             var weathPct = ((cNow.weather - cPrev.weather) / Math.max(0.01, cPrev.weather)) * 100.0;
             var scoreDelta = (cNow.composite - cPrev.composite) * 100.0;
-            var mentions = Math.round(th.mentionBase * (0.75 + cNow.momentary * 0.6));
-            var posRatio = Math.round((th.posRatioBase + (cNow.sentiment - 0.80) * 0.25) * 100);
+            var mentions = Math.round(th.mentionBase);
+            var posRatio = Math.round(clamp01(th.posRatioBase) * 100);
 
             list.push({
                 themeIdx: i,
@@ -423,7 +477,7 @@ QtObject {
                 weathPct: weathPct,
                 freshness: freshnessStatus(i, cursorIdx),
                 mentions: mentions,
-                posRatio: Math.min(98, Math.max(60, posRatio)),
+                posRatio: posRatio,
                 spark: sparklineForTheme(i)
             });
         }
@@ -440,16 +494,20 @@ QtObject {
     }
 
     function setRange(startIdx, endIdx) {
-        var s = Math.max(0, Math.min(totalWeeks - 3, startIdx));
-        var e = Math.max(s + 2, Math.min(totalWeeks - 1, endIdx));
+        if (totalWeeks === 0) return;
+        var minSpan = Math.min(2, totalWeeks - 1);
+        var s = Math.max(0, Math.min(totalWeeks - 1 - minSpan, startIdx));
+        var e = Math.max(s + minSpan, Math.min(totalWeeks - 1, endIdx));
         rangeStartIdx = s;
         rangeEndIdx = e;
         if (cursorIdx < s) cursorIdx = s;
         if (cursorIdx > e) cursorIdx = e;
         dataRevision += 1;
+        syncWhatIfQuery();
     }
 
     function setCursor(idx) {
+        if (totalWeeks === 0) return;
         cursorIdx = Math.max(rangeStartIdx, Math.min(rangeEndIdx, idx));
         dataRevision += 1;
     }
@@ -460,78 +518,150 @@ QtObject {
         simHolidayPeak = false;
         simMomentaryBoost = false;
         applyWeightPreset("balanced");
+        syncWeightsToBackend();
     }
 
     function applyFeedbackFromTop() {
-        w2Momentary = Math.round(Math.min(0.45, w2Momentary + 0.02) * 100) / 100;
-        normalizeWeightsInPlace();
-        feedbackToast = t("savedMsg");
-        dataRevision += 1;
+        var ranked = rankedThemesAtCursor();
+        var topCodes = [];
+        for (var i = 0; i < Math.min(3, ranked.length); i++) {
+            topCodes.push(ranked[i].key);
+        }
+        var nw = normalizedWeights();
+        if (!backendConnected) {
+            w2Momentary = Math.round(Math.min(0.45, w2Momentary + 0.02) * 100) / 100;
+            normalizeWeightsInPlace();
+            feedbackToast = t("savedMsg");
+            dataRevision += 1;
+            return;
+        }
+        apiRequest(
+            "POST",
+            "/api/dss/feedback",
+            {
+                chosen_themes: topCodes,
+                w1_seasonal: nw.w1,
+                w2_momentary: nw.w2,
+                w3_sentiment: nw.w3,
+                w4_weather: nw.w4,
+                notes: "Applied from Qt DSS Brief",
+                auto_boost_momentary: true
+            },
+            function(res) {
+                if (res && res.updated_balanced_weights) {
+                    w1Seasonal = Number(res.updated_balanced_weights.w1);
+                    w2Momentary = Number(res.updated_balanced_weights.w2);
+                    w3Sentiment = Number(res.updated_balanced_weights.w3);
+                    w4Weather = Number(res.updated_balanced_weights.w4);
+                }
+                feedbackToast = t("savedMsg");
+                dataRevision += 1;
+            },
+            function(err) {
+                connectionError = err;
+            }
+        );
     }
 
     function toggleThemeActive(idx) {
+        if (idx < 0 || idx >= themes.length) return;
         var copy = themes.slice();
         var item = Object.assign({}, copy[idx]);
         item.active = !item.active;
         copy[idx] = item;
         themes = copy;
         dataRevision += 1;
+
+        if (backendConnected) {
+            apiRequest(
+                "PATCH",
+                "/api/dss/themes/" + encodeURIComponent(item.key) + "/toggle",
+                null,
+                function() { syncWhatIfQuery(); },
+                function(err) { connectionError = err; }
+            );
+        }
     }
 
     function addBaseTheme(nameVi, nameEn, keywords, segmentId, isOutdoor, rainSens) {
-        var n = themes.length;
-        var baseSeq = [0.50,0.52,0.55,0.58,0.61,0.63,0.66,0.68,0.71,0.74,0.76,0.78,0.75,0.73,0.76,0.74,0.70,0.68,0.64,0.60];
-        var segMap = {
-            "teenagers": { vi: "Giới trẻ", en: "Teens" },
-            "adults":    { vi: "Người lớn", en: "Adults" },
-            "families":  { vi: "Gia đình", en: "Families" }
-        };
-        var seg = segMap[segmentId] || segMap["adults"];
-        var newItem = {
-            key: "custom_" + (n + 1),
-            nameVi: nameVi,
-            nameEn: nameEn || nameVi,
-            keywords: keywords,
-            segmentId: segmentId || "adults",
-            segmentVi: seg.vi,
-            segmentEn: seg.en,
-            isOutdoor: isOutdoor,
-            rainSensitivity: rainSens,
-            mentionBase: 980,
-            posRatioBase: 0.82,
-            active: true,
-            seasonal: baseSeq.slice(),
-            momentary: baseSeq.map(function(v) { return clamp01(v - 0.04); }),
-            sentiment: baseSeq.map(function(v) { return clamp01(v + 0.08); }),
-            weather: baseSeq.map(function(v) { return clamp01(v + 0.05); })
-        };
-        var copy = themes.slice();
-        copy.push(newItem);
-        themes = copy;
-        dataRevision += 1;
+        var slugBase = nameVi.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+        if (!slugBase) slugBase = "custom";
+        var code = slugBase + "_" + (themes.length + 1);
+        isLoading = true;
+        apiRequest(
+            "POST",
+            "/api/dss/themes",
+            {
+                theme_code: code,
+                theme_name: nameVi,
+                theme_category: "Custom",
+                primary_keywords: keywords || nameVi,
+                is_outdoor: isOutdoor,
+                ideal_temp_min_c: 13.0,
+                ideal_temp_max_c: 22.0,
+                rain_sensitivity: rainSens >= 0.7 ? "high" : (rainSens >= 0.4 ? "medium" : "low")
+            },
+            function() {
+                fetchBootstrap(false);
+            },
+            function(err) {
+                isLoading = false;
+                connectionError = err;
+            }
+        );
     }
 
     function toggleEventEnabled(idx) {
+        if (idx < 0 || idx >= events.length) return;
         var copy = events.slice();
         var item = Object.assign({}, copy[idx]);
         item.enabled = !item.enabled;
         copy[idx] = item;
         events = copy;
         dataRevision += 1;
+
+        if (backendConnected) {
+            apiRequest(
+                "PATCH",
+                "/api/dss/events/" + encodeURIComponent(item.id) + "/toggle",
+                null,
+                function() {},
+                function(err) { connectionError = err; }
+            );
+        }
+    }
+
+    function toIsoDate(mmdd) {
+        var parts = mmdd.trim().split(".");
+        if (parts.length !== 2) return "2026-12-01";
+        var m = parts[0].padStart(2, "0");
+        var d = parts[1].padStart(2, "0");
+        var y = (m === "01" || m === "02") ? "2027" : "2026";
+        return y + "-" + m + "-" + d;
     }
 
     function addEvent(nameVi, nameEn, dateRange, boostVal, themeKey) {
-        var copy = events.slice();
-        copy.push({
-            id: "ev_" + (copy.length + 1),
-            nameVi: nameVi,
-            nameEn: nameEn || nameVi,
-            dateRange: dateRange,
-            boost: boostVal,
-            themeKey: themeKey,
-            enabled: true
-        });
-        events = copy;
-        dataRevision += 1;
+        var parts = dateRange.split("-");
+        var sd = parts.length >= 1 ? toIsoDate(parts[0]) : "2026-12-01";
+        var ed = parts.length >= 2 ? toIsoDate(parts[1]) : sd;
+        var evCode = "ev_" + (events.length + 1) + "_" + Date.now().toString().slice(-4);
+        apiRequest(
+            "POST",
+            "/api/dss/events",
+            {
+                event_code: evCode,
+                event_name: nameVi,
+                start_date: sd,
+                end_date: ed,
+                boost: boostVal,
+                theme_code: themeKey
+            },
+            function() {
+                fetchBootstrap(false);
+            },
+            function(err) {
+                connectionError = err;
+            }
+        );
     }
 }

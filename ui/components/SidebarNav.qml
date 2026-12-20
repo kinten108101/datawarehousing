@@ -56,6 +56,58 @@ Rectangle {
 
         Item { Layout.fillHeight: true }
 
+        // Live TiDB & ETL status badge
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: statusRow.implicitHeight + 12
+            radius: ThemeTokens.radiusSm
+            color: "#11241D"
+            border.color: DssStore.backendConnected ? "#2C5043" : "#6B3328"
+            border.width: 1
+
+            RowLayout {
+                id: statusRow
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.margins: 8
+                spacing: 6
+
+                Rectangle {
+                    implicitWidth: 8
+                    implicitHeight: 8
+                    radius: 4
+                    color: DssStore.isLoading ? ThemeTokens.warning : (DssStore.backendConnected ? ThemeTokens.positive : ThemeTokens.negative)
+                }
+
+                Text {
+                    text: DssStore.isLoading
+                          ? "Syncing..."
+                          : (DssStore.backendConnected ? ("TiDB · " + DssStore.dalatReviewCount) : "Offline")
+                    font.family: ThemeTokens.fontFamily
+                    font.pixelSize: 10
+                    font.weight: Font.Medium
+                    color: DssStore.backendConnected ? ThemeTokens.textSidebar : "#F5B7AA"
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                }
+
+                Text {
+                    text: "↻"
+                    font.pixelSize: 13
+                    font.weight: Font.Bold
+                    color: syncMouse.containsMouse ? ThemeTokens.accentWarm : ThemeTokens.textSidebarMuted
+                    MouseArea {
+                        id: syncMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: DssStore.runEtlAndReload()
+                    }
+                }
+            }
+        }
+
         // Compact VI | EN switcher
         Rectangle {
             Layout.fillWidth: true

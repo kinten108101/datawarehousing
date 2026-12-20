@@ -33,22 +33,22 @@ Rectangle {
         SimPill {
             label: DssStore.t("simRain")
             active: DssStore.simForceRain
-            onToggled: { DssStore.simForceRain = !DssStore.simForceRain; DssStore.dataRevision += 1; }
+            onToggled: { DssStore.simForceRain = !DssStore.simForceRain; DssStore.dataRevision += 1; DssStore.syncWhatIfQuery(); }
         }
         SimPill {
             label: DssStore.t("simCold")
             active: DssStore.simColdSnap
-            onToggled: { DssStore.simColdSnap = !DssStore.simColdSnap; DssStore.dataRevision += 1; }
+            onToggled: { DssStore.simColdSnap = !DssStore.simColdSnap; DssStore.dataRevision += 1; DssStore.syncWhatIfQuery(); }
         }
         SimPill {
             label: DssStore.t("simHoliday")
             active: DssStore.simHolidayPeak
-            onToggled: { DssStore.simHolidayPeak = !DssStore.simHolidayPeak; DssStore.dataRevision += 1; }
+            onToggled: { DssStore.simHolidayPeak = !DssStore.simHolidayPeak; DssStore.dataRevision += 1; DssStore.syncWhatIfQuery(); }
         }
         SimPill {
             label: DssStore.t("simViral")
             active: DssStore.simMomentaryBoost
-            onToggled: { DssStore.simMomentaryBoost = !DssStore.simMomentaryBoost; DssStore.dataRevision += 1; }
+            onToggled: { DssStore.simMomentaryBoost = !DssStore.simMomentaryBoost; DssStore.dataRevision += 1; DssStore.syncWhatIfQuery(); }
         }
 
         // Divider

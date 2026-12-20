@@ -56,10 +56,10 @@ ScrollView {
                         }
                     }
 
-                    WeightSliderRow { label: "w1 · Seasonal";  value: DssStore.w1Seasonal;  onMovedValue: function(v) { DssStore.w1Seasonal = v;  DssStore.dataRevision += 1; } }
-                    WeightSliderRow { label: "w2 · Momentary"; value: DssStore.w2Momentary; onMovedValue: function(v) { DssStore.w2Momentary = v; DssStore.dataRevision += 1; } }
-                    WeightSliderRow { label: "w3 · Sentiment"; value: DssStore.w3Sentiment; onMovedValue: function(v) { DssStore.w3Sentiment = v; DssStore.dataRevision += 1; } }
-                    WeightSliderRow { label: "w4 · Weather";   value: DssStore.w4Weather;   onMovedValue: function(v) { DssStore.w4Weather = v;   DssStore.dataRevision += 1; } }
+                    WeightSliderRow { label: "w1 · Seasonal";  value: DssStore.w1Seasonal;  onMovedValue: function(v) { DssStore.w1Seasonal = v;  DssStore.dataRevision += 1; DssStore.syncWeightsToBackend(); } }
+                    WeightSliderRow { label: "w2 · Momentary"; value: DssStore.w2Momentary; onMovedValue: function(v) { DssStore.w2Momentary = v; DssStore.dataRevision += 1; DssStore.syncWeightsToBackend(); } }
+                    WeightSliderRow { label: "w3 · Sentiment"; value: DssStore.w3Sentiment; onMovedValue: function(v) { DssStore.w3Sentiment = v; DssStore.dataRevision += 1; DssStore.syncWeightsToBackend(); } }
+                    WeightSliderRow { label: "w4 · Weather";   value: DssStore.w4Weather;   onMovedValue: function(v) { DssStore.w4Weather = v;   DssStore.dataRevision += 1; DssStore.syncWeightsToBackend(); } }
 
                     RowLayout {
                         Layout.fillWidth: true

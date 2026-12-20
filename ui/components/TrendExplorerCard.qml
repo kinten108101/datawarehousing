@@ -12,7 +12,7 @@ Rectangle {
 
     readonly property int totalW: DssStore.totalWeeks
     readonly property real chartPadLeft: 32
-    readonly property real chartPadRight: 18
+    readonly property real chartPadRight: 38
     readonly property real chartPadTop: 14
     readonly property real chartPadBottom: 24
     readonly property real brushPadX: 12
@@ -205,6 +205,7 @@ Rectangle {
                     }
 
                     // Curves
+                    if (DssStore.weeks.length === 0) return;
                     var themes = DssStore.themes;
                     for (var ti = 0; ti < themes.length; ti++) {
                         var th = themes[ti];
@@ -299,9 +300,11 @@ Rectangle {
                     Text {
                         id: tipTxt
                         anchors.centerIn: parent
-                        text: DssStore.weekLabel(DssStore.cursorIdx) + " • " +
-                              DssStore.weeks[DssStore.cursorIdx].tempC.toFixed(0) + "°C " +
-                              (DssStore.simForceRain ? "🌧" : (DssStore.weeks[DssStore.cursorIdx].precipMm > 5 ? "🌧" : "☀"))
+                        text: (DssStore.weeks.length > 0 && DssStore.cursorIdx >= 0 && DssStore.cursorIdx < DssStore.weeks.length)
+                              ? (DssStore.weekLabel(DssStore.cursorIdx) + " • " +
+                                 DssStore.weeks[DssStore.cursorIdx].tempC.toFixed(0) + "°C " +
+                                 (DssStore.simForceRain ? "🌧" : (DssStore.weeks[DssStore.cursorIdx].precipMm > 5 ? "🌧" : "☀")))
+                              : ""
                         font.family: ThemeTokens.fontFamily
                         font.pixelSize: 10
                         font.weight: Font.Bold
@@ -339,6 +342,7 @@ Rectangle {
                     ctx.fillStyle = "rgba(30, 58, 50, 0.08)";
                     ctx.fillRect(x1, 0, x2 - x1, height);
 
+                    if (DssStore.weeks.length === 0) return;
                     var themes = DssStore.themes;
                     for (var ti = 0; ti < themes.length; ti++) {
                         if (!themes[ti].active || !DssStore.themeMatchesSegment(themes[ti]) || !DssStore.isThemeVisibleOnChart(themes[ti].key)) continue;
@@ -425,7 +429,16 @@ Rectangle {
             Layout.rightMargin: 6
 
             Repeater {
-                model: [0, 4, 8, 12, 16]
+                model: {
+                    var n = DssStore.totalWeeks;
+                    if (n <= 0) return [];
+                    if (n <= 5) {
+                        var arr = [];
+                        for (var k = 0; k < n; k++) arr.push(k);
+                        return arr;
+                    }
+                    return [0, Math.floor((n - 1) * 0.25), Math.floor((n - 1) * 0.5), Math.floor((n - 1) * 0.75), n - 1];
+                }
                 delegate: Text {
                     id: mTick
                     required property int index
