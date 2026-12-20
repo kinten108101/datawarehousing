@@ -3,7 +3,7 @@ package dalatdss
 import cask.model.Response
 import dalatdss.config.AppConfig
 import dalatdss.db.Database
-import dalatdss.services.{DssService, KaggleIngestService, WeatherSyncService}
+import dalatdss.services.{DssService, EtlService, KaggleIngestService, WeatherSyncService}
 
 import java.time.LocalDate
 
@@ -61,6 +61,19 @@ object Main extends cask.MainRoutes:
       val count = DssService.seedSampleFacts()
       jsonOk(ujson.Obj("status" -> "seeded", "fact_rows_upserted" -> count))
     }
+
+  @cask.post("/api/etl/run")
+  def runEtl(req: cask.Request): Response[String] =
+    safeJson() {
+      val body = parseBody(req).obj
+      val start = body.get("start_date").filter(!_.isNull).map(v => LocalDate.parse(v.str)).getOrElse(LocalDate.of(2026, 10, 1))
+      val end = body.get("end_date").filter(!_.isNull).map(v => LocalDate.parse(v.str)).getOrElse(LocalDate.now())
+      jsonOk(EtlService.runFullEtl(start, end))
+    }
+
+  @cask.get("/api/dss/ui-bootstrap")
+  def dssUiBootstrap(auto_etl: Boolean = true): Response[String] =
+    safeJson()(jsonOk(DssService.uiBootstrap(autoEtlIfEmpty = auto_etl)))
 
   @cask.post("/api/ingest/kaggle")
   def ingestKaggle(req: cask.Request): Response[String] =

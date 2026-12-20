@@ -48,6 +48,213 @@ object DssService:
   private def round4(v: Double): Double =
     BigDecimal(v).setScale(4, BigDecimal.RoundingMode.HALF_UP).toDouble
 
+  private val ThemeNameEn: Map[String, String] = Map(
+    "cloud_glamping" -> "Cloud Glamping",
+    "flower_checkin" -> "Seasonal Blooms",
+    "hilltop_cafe"   -> "Hilltop Cafe",
+    "night_hotpot"   -> "Hotpot & Market"
+  )
+
+  private val ThemeSegmentMap: Map[String, (String, String, String)] = Map(
+    "cloud_glamping" -> ("teenagers", "Giới trẻ", "Teens"),
+    "flower_checkin" -> ("families", "Gia đình", "Families"),
+    "hilltop_cafe"   -> ("adults", "Người lớn", "Adults"),
+    "night_hotpot"   -> ("families", "Gia đình", "Families")
+  )
+
+  private def rainSensitivityNum(raw: String): Double =
+    raw.toLowerCase match
+      case "high"   => 0.85
+      case "medium" => 0.65
+      case "low"    => 0.20
+      case other    => other.toDoubleOption.getOrElse(0.50)
+
+  private def rainSensitivityLabel(v: ujson.Value): String =
+    v match
+      case ujson.Str(s) => s
+      case ujson.Num(n) =>
+        if n >= 0.70 then "high"
+        else if n >= 0.40 then "medium"
+        else "low"
+      case _ => "medium"
+
+  def uiBootstrap(autoEtlIfEmpty: Boolean = true): ujson.Obj =
+    val realFactCount = queryJson(
+      "SELECT COUNT(*) AS cnt FROM dw.fact_theme_signal WHERE source_coverage_flags <> 'sample_seed'"
+    ).arr.head("cnt").num.toLong
+
+    if realFactCount == 0L && autoEtlIfEmpty then
+      EtlService.runFullEtl()
+
+    val weeksRows = queryJson(
+      """SELECT
+        |    d.year_num,
+        |    d.week_of_year,
+        |    MIN(d.full_date) AS start_date,
+        |    MAX(d.full_date) AS end_date,
+        |    MIN(d.month_num) AS month_num,
+        |    ROUND(AVG(f.temp_avg_c)::numeric, 1) AS temp_c,
+        |    ROUND(AVG(f.precip_mm)::numeric, 1) AS precip_mm
+        |FROM dw.fact_theme_signal f
+        |JOIN dw.dim_date d ON d.date_key = f.date_key
+        |GROUP BY d.year_num, d.week_of_year
+        |ORDER BY MIN(d.full_date) ASC""".stripMargin
+    )
+
+    val monthEnShort = Array("", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+    val weekKeys = ArrayBuffer.empty[(Int, Int)]
+    val weeksArr = ujson.Arr.from(weeksRows.arr.map { r =>
+      val obj = r.obj
+      val y = obj("year_num").num.toInt
+      val w = obj("week_of_year").num.toInt
+      weekKeys += ((y, w))
+      val startStr = obj("start_date").str
+      val startDt = LocalDate.parse(startStr)
+      val m = startDt.getMonthValue
+      ujson.Obj(
+        "yearNum" -> y,
+        "weekOfYear" -> w,
+        "code" -> startDt.format(DateTimeFormatter.ofPattern("MM.dd")),
+        "monthVi" -> s"T$m",
+        "monthEn" -> monthEnShort(m),
+        "tempC" -> obj("temp_c").num,
+        "precipMm" -> obj("precip_mm").num,
+        "startDate" -> startStr,
+        "endDate" -> obj("end_date").str
+      )
+    })
+
+    val weekIndexMap = weekKeys.zipWithIndex.toMap
+
+    val themeRows = queryJson(
+      """SELECT theme_key, theme_code, theme_name, primary_keywords,
+        |       is_outdoor, rain_sensitivity, is_active
+        |FROM dw.dim_theme
+        |ORDER BY theme_key ASC""".stripMargin
+    )
+
+    val weeklySignals = queryJson(
+      """SELECT
+        |    t.theme_code,
+        |    d.year_num,
+        |    d.week_of_year,
+        |    ROUND(AVG(f.seasonal_score)::numeric, 4) AS seasonal_score,
+        |    ROUND(AVG(f.momentary_score)::numeric, 4) AS momentary_score,
+        |    ROUND(AVG(f.sentiment_score)::numeric, 4) AS sentiment_score,
+        |    ROUND(AVG(f.weather_score)::numeric, 4) AS weather_score,
+        |    SUM(f.mention_count) AS mentions,
+        |    ROUND(AVG(f.positive_review_ratio)::numeric, 4) AS pos_ratio
+        |FROM dw.fact_theme_signal f
+        |JOIN dw.dim_theme t ON t.theme_key = f.theme_key
+        |JOIN dw.dim_date d ON d.date_key = f.date_key
+        |GROUP BY t.theme_code, d.year_num, d.week_of_year
+        |ORDER BY t.theme_code, MIN(d.full_date) ASC""".stripMargin
+    )
+
+    val signalsByTheme = weeklySignals.arr.groupBy(_("theme_code").str)
+    val nWeeks = weekKeys.size
+
+    val themesArr = ujson.Arr.from(themeRows.arr.map { r =>
+      val obj = r.obj
+      val code = obj("theme_code").str
+      val nameVi = obj("theme_name").str
+      val nameEn = ThemeNameEn.getOrElse(code, nameVi)
+      val isOutdoor = obj("is_outdoor").bool
+      val (segId, segVi, segEn) = ThemeSegmentMap.getOrElse(
+        code,
+        if isOutdoor then ("teenagers", "Giới trẻ", "Teens") else ("adults", "Người lớn", "Adults")
+      )
+
+      val sArr = Array.fill(nWeeks)(0.5)
+      val mArr = Array.fill(nWeeks)(0.5)
+      val sentArr = Array.fill(nWeeks)(0.5)
+      val wArr = Array.fill(nWeeks)(0.5)
+      var totalMentions = 0.0
+      var posSum = 0.0
+      var posCnt = 0
+
+      signalsByTheme.getOrElse(code, ArrayBuffer.empty).foreach { sig =>
+        val yw = (sig("year_num").num.toInt, sig("week_of_year").num.toInt)
+        weekIndexMap.get(yw).foreach { idx =>
+          sArr(idx) = sig("seasonal_score").num
+          mArr(idx) = sig("momentary_score").num
+          sentArr(idx) = sig("sentiment_score").num
+          wArr(idx) = sig("weather_score").num
+          totalMentions += sig("mentions").num
+          posSum += sig("pos_ratio").num
+          posCnt += 1
+        }
+      }
+
+      val avgPos = if posCnt > 0 then round4(posSum / posCnt) else 0.45
+
+      ujson.Obj(
+        "key" -> code,
+        "nameVi" -> nameVi,
+        "nameEn" -> nameEn,
+        "keywords" -> obj("primary_keywords").str,
+        "segmentId" -> segId,
+        "segmentVi" -> segVi,
+        "segmentEn" -> segEn,
+        "isOutdoor" -> isOutdoor,
+        "rainSensitivity" -> rainSensitivityNum(obj("rain_sensitivity").str),
+        "mentionBase" -> math.round(totalMentions).toDouble,
+        "posRatioBase" -> avgPos,
+        "active" -> obj("is_active").bool,
+        "seasonal" -> ujson.Arr.from(sArr.map(ujson.Num(_))),
+        "momentary" -> ujson.Arr.from(mArr.map(ujson.Num(_))),
+        "sentiment" -> ujson.Arr.from(sentArr.map(ujson.Num(_))),
+        "weather" -> ujson.Arr.from(wArr.map(ujson.Num(_)))
+      )
+    })
+
+    val eventsRows = queryJson(
+      """SELECT event_code, event_name, start_date, end_date, boost, theme_code, is_enabled
+        |FROM dw.dss_events
+        |ORDER BY start_date ASC""".stripMargin
+    )
+    val eventsArr = ujson.Arr.from(eventsRows.arr.map { r =>
+      val obj = r.obj
+      val sd = LocalDate.parse(obj("start_date").str).format(DateTimeFormatter.ofPattern("MM.dd"))
+      val ed = LocalDate.parse(obj("end_date").str).format(DateTimeFormatter.ofPattern("MM.dd"))
+      ujson.Obj(
+        "id" -> obj("event_code").str,
+        "nameVi" -> obj("event_name").str,
+        "nameEn" -> obj("event_name").str,
+        "dateRange" -> s"$sd - $ed",
+        "boost" -> obj("boost").num,
+        "themeKey" -> obj("theme_code").str,
+        "enabled" -> obj("is_enabled").bool
+      )
+    })
+
+    val balancedWeights: ujson.Value = queryJson(
+      "SELECT w1_seasonal, w2_momentary, w3_sentiment, w4_weather FROM dw.dss_model_weights WHERE profile_name = 'balanced'"
+    ).arr.headOption.getOrElse(
+      ujson.Obj("w1_seasonal" -> 0.25, "w2_momentary" -> 0.30, "w3_sentiment" -> 0.25, "w4_weather" -> 0.20)
+    )
+
+    val dalatReviewCnt = queryJson(
+      "SELECT COUNT(*) AS cnt FROM raw.kaggle_hotels_users_ratings WHERE location = 'Đà Lạt'"
+    ).arr.headOption.map(_("cnt").num.toLong).getOrElse(0L)
+
+    val totalKaggleCnt = queryJson(
+      "SELECT COUNT(*) AS cnt FROM raw.kaggle_hotels_users_ratings"
+    ).arr.headOption.map(_("cnt").num.toLong).getOrElse(0L)
+
+    ujson.Obj(
+      "weeks" -> weeksArr,
+      "themes" -> themesArr,
+      "events" -> eventsArr,
+      "weights" -> balancedWeights,
+      "meta" -> ujson.Obj(
+        "source" -> "TiDB Cloud (Kaggle + Open-Meteo)",
+        "dalat_reviews" -> dalatReviewCnt.toDouble,
+        "total_kaggle_rows" -> totalKaggleCnt.toDouble,
+        "fact_rows" -> realFactCount.toDouble
+      )
+    )
+
   def health(): ujson.Obj =
     val cfg = AppConfig.load
     val rows = queryJson("SELECT version() AS ver, current_database() AS db")
@@ -274,9 +481,11 @@ object DssService:
         ps.setBoolean(5, obj.get("is_outdoor").map(_.bool).getOrElse(true))
         ps.setDouble(6, obj.get("ideal_temp_min_c").map(_.num).getOrElse(12.0))
         ps.setDouble(7, obj.get("ideal_temp_max_c").map(_.num).getOrElse(22.0))
-        ps.setString(8, obj.get("rain_sensitivity").map(_.str).getOrElse("medium"))
+        ps.setString(8, obj.get("rain_sensitivity").map(rainSensitivityLabel).getOrElse("medium"))
     )
-    rows.arr.head.obj
+    val created = rows.arr.head.obj
+    EtlService.runFullEtl()
+    created
 
   def toggleTheme(themeCode: String): Option[ujson.Obj] =
     val rows = queryJson(

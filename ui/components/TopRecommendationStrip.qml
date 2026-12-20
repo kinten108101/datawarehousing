@@ -127,6 +127,7 @@ ColumnLayout {
                             implicitHeight: 18
                             property var pts: card.modelData.spark
                             property color lineColor: card.modelData.color
+                            Component.onCompleted: requestPaint()
                             onPtsChanged: requestPaint()
 
                             onPaint: {
